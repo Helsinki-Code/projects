@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.crawl-website]
 verify_jwt = false
+
+[functions.schedule-crawls]
+verify_jwt = false

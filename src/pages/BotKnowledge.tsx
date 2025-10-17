@@ -7,7 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Trash2, FileText, Globe, Type } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, FileText, Globe, Type, Clock } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import CrawlerLoader from "@/components/CrawlerLoader";
 import {
   Dialog,
@@ -37,9 +38,38 @@ export default function BotKnowledge() {
   const [textContent, setTextContent] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [crawlFrequency, setCrawlFrequency] = useState<'once' | 'hourly' | 'daily' | 'weekly' | 'monthly'>('once');
 
   useEffect(() => {
     fetchSources();
+  }, [id]);
+
+  // Real-time updates for crawl progress
+  useEffect(() => {
+    if (!id) return;
+
+    const channel = supabase
+      .channel('knowledge-sources-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'knowledge_sources',
+          filter: `chatbot_id=eq.${id}`
+        },
+        (payload) => {
+          console.log('Real-time update received:', payload);
+          setSources(prev => prev.map(s => 
+            s.id === payload.new.id ? payload.new as any : s
+          ));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [id]);
 
   const fetchSources = async () => {
@@ -106,6 +136,7 @@ export default function BotKnowledge() {
           file_path: filePath,
           content: content,
           status: status,
+          crawl_frequency: sourceType === "website" ? crawlFrequency : 'once',
         })
         .select()
         .single();
@@ -114,9 +145,13 @@ export default function BotKnowledge() {
 
       // Trigger website crawling if it's a website source
       if (sourceType === "website" && newSource) {
+        const crawlMessage = crawlFrequency === 'once' 
+          ? "This may take a few moments"
+          : `Will auto-crawl ${crawlFrequency} to stay updated`;
+        
         toast({ 
           title: "Crawling website...", 
-          description: "This may take a few moments"
+          description: crawlMessage
         });
         
         // Call crawl-website edge function
@@ -130,6 +165,7 @@ export default function BotKnowledge() {
           body: JSON.stringify({
             url: sourceUrl,
             sourceId: newSource.id,
+            frequency: crawlFrequency,
           }),
         }).then(async (response) => {
           if (response.ok) {
@@ -159,6 +195,7 @@ export default function BotKnowledge() {
       setSourceUrl("");
       setTextContent("");
       setFile(null);
+      setCrawlFrequency('once');
       fetchSources();
     } catch (error: any) {
       toast({
@@ -246,16 +283,42 @@ export default function BotKnowledge() {
                 </div>
 
                 {sourceType === "website" ? (
-                  <div>
-                    <Label htmlFor="url">Website URL</Label>
-                    <Input
-                      id="url"
-                      type="url"
-                      value={sourceUrl}
-                      onChange={(e) => setSourceUrl(e.target.value)}
-                      placeholder="https://example.com/documentation"
-                    />
-                  </div>
+                  <>
+                    <div>
+                      <Label htmlFor="url">Website URL</Label>
+                      <Input
+                        id="url"
+                        type="url"
+                        value={sourceUrl}
+                        onChange={(e) => setSourceUrl(e.target.value)}
+                        placeholder="https://example.com/documentation"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="frequency">Crawl Frequency</Label>
+                      <Select
+                        value={crawlFrequency}
+                        onValueChange={(val: any) => setCrawlFrequency(val)}
+                      >
+                        <SelectTrigger id="frequency">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="once">One Time Only</SelectItem>
+                          <SelectItem value="hourly">Every Hour</SelectItem>
+                          <SelectItem value="daily">Daily</SelectItem>
+                          <SelectItem value="weekly">Weekly</SelectItem>
+                          <SelectItem value="monthly">Monthly</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {crawlFrequency === 'once' 
+                          ? 'Website will be crawled once and never updated'
+                          : `Website will be automatically re-crawled ${crawlFrequency} to keep knowledge up-to-date`
+                        }
+                      </p>
+                    </div>
+                  </>
                 ) : sourceType === "document" ? (
                   <div>
                     <Label htmlFor="file">Upload Document</Label>
@@ -318,64 +381,128 @@ export default function BotKnowledge() {
           </Card>
         ) : (
           <div className="space-y-4">
-            {sources.map((source) => (
-              <Card key={source.id} className="p-6 relative overflow-hidden">
-                {/* Show loader animation for pending sources */}
-                {source.status === "pending" && (
-                  <div className="absolute inset-0 bg-background/95 backdrop-blur-sm z-10 rounded-lg">
-                    <CrawlerLoader />
-                  </div>
-                )}
+            {sources.map((source) => {
+              const crawlStats = source.crawl_stats as any;
+              const isCrawling = source.status === 'pending' || source.status === 'crawling';
+              const progress = crawlStats?.pages_crawled && crawlStats?.total_pages 
+                ? (crawlStats.pages_crawled / crawlStats.total_pages) * 100 
+                : 0;
 
-                <div className="flex items-start justify-between">
-                  <div className="flex gap-4 flex-1">
-                    <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0 shadow-lg">
-                      {source.source_type === "website" && (
-                        <Globe className="w-6 h-6 text-primary-foreground" />
-                      )}
-                      {source.source_type === "text" && (
-                        <Type className="w-6 h-6 text-primary-foreground" />
-                      )}
-                      {source.source_type === "document" && (
-                        <FileText className="w-6 h-6 text-primary-foreground" />
-                      )}
+              return (
+                <Card key={source.id} className="p-6 relative overflow-hidden">
+                  {/* Show loader animation for crawling sources */}
+                  {isCrawling && (
+                    <div className="absolute inset-0 bg-background/95 backdrop-blur-sm z-10 rounded-lg">
+                      <CrawlerLoader />
                     </div>
+                  )}
 
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h3 className="font-semibold">
-                          {source.source_type === "website"
-                            ? source.source_url
-                            : source.file_name || "Text Content"}
-                        </h3>
-                        <div
-                          className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${
-                            source.status === "completed"
-                              ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 shadow-sm"
-                              : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300 animate-pulse shadow-sm"
-                          }`}
-                        >
-                          {source.status === "pending" ? "Processing" : source.status}
-                        </div>
+                  <div className="flex items-start justify-between">
+                    <div className="flex gap-4 flex-1">
+                      <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0 shadow-lg">
+                        {source.source_type === "website" && (
+                          <Globe className="w-6 h-6 text-primary-foreground" />
+                        )}
+                        {source.source_type === "text" && (
+                          <Type className="w-6 h-6 text-primary-foreground" />
+                        )}
+                        {source.source_type === "document" && (
+                          <FileText className="w-6 h-6 text-primary-foreground" />
+                        )}
                       </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {source.content?.substring(0, 200)}
-                        {source.content && source.content.length > 200 ? "..." : ""}
-                      </p>
-                    </div>
-                  </div>
 
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => deleteSource(source.id)}
-                    className="transition-all duration-200 hover:scale-110"
-                  >
-                    <Trash2 className="w-4 h-4 text-destructive" />
-                  </Button>
-                </div>
-              </Card>
-            ))}
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <h3 className="font-semibold">
+                            {source.source_type === "website"
+                              ? source.source_url
+                              : source.file_name || "Text Content"}
+                          </h3>
+                          <div
+                            className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${
+                              source.status === "completed"
+                                ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 shadow-sm"
+                                : source.status === "crawling" 
+                                ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 animate-pulse shadow-sm"
+                                : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300 animate-pulse shadow-sm"
+                            }`}
+                          >
+                            {source.status === "pending" ? "Processing" : source.status}
+                          </div>
+                          {source.crawl_frequency && source.crawl_frequency !== 'once' && (
+                            <div className="px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 shadow-sm flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              Auto-crawls {source.crawl_frequency}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Real-time crawl progress */}
+                        {isCrawling && crawlStats && (
+                          <div className="mb-3 p-3 rounded-md bg-muted/50 space-y-2">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-medium">Crawling progress</span>
+                              <span className="text-muted-foreground">
+                                {crawlStats.pages_crawled || 0} / {crawlStats.total_pages || '?'} pages
+                              </span>
+                            </div>
+                            <Progress value={progress} className="h-2" />
+                            {crawlStats.current_page && (
+                              <p className="text-xs text-muted-foreground truncate">
+                                📄 {crawlStats.current_page}
+                              </p>
+                            )}
+                            <div className="flex gap-4 text-xs text-muted-foreground">
+                              <span>✏️ {crawlStats.characters_extracted?.toLocaleString() || 0} chars</span>
+                              <span>🔗 {crawlStats.links_found || 0} links</span>
+                            </div>
+                          </div>
+                        )}
+
+                        <p className="text-sm text-muted-foreground line-clamp-2">
+                          {source.content?.substring(0, 200)}
+                          {source.content && source.content.length > 200 ? "..." : ""}
+                        </p>
+
+                        {/* Show metadata for completed sources */}
+                        {source.status === "completed" && source.metadata && (
+                          <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
+                            {(source.metadata as any).pages_crawled && (
+                              <span>📊 {(source.metadata as any).pages_crawled} pages</span>
+                            )}
+                            {(source.metadata as any).word_count && (
+                              <span>📝 {(source.metadata as any).word_count?.toLocaleString()} words</span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Show crawl timing */}
+                        {source.last_crawled_at && (
+                          <p className="text-xs text-muted-foreground mt-2">
+                            🕐 Last crawled: {new Date(source.last_crawled_at).toLocaleString()}
+                          </p>
+                        )}
+                        {source.next_crawl_at && (
+                          <p className="text-xs text-muted-foreground">
+                            ⏰ Next crawl: {new Date(source.next_crawl_at).toLocaleString()}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => deleteSource(source.id)}
+                      className="transition-all duration-200 hover:scale-110"
+                      disabled={isCrawling}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         )}
       </main>
