@@ -31,11 +31,11 @@ export const Hero = () => {
         </p>
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-          <Button variant="hero" size="lg" className="group">
+          <Button variant="hero" size="lg" className="group" onClick={() => window.location.href = '/auth'}>
             <Bot className="w-5 h-5 group-hover:rotate-12 transition-transform" />
             Get Started Free
           </Button>
-          <Button variant="outline" size="lg">
+          <Button variant="outline" size="lg" onClick={() => window.location.href = '/auth'}>
             Watch Demo
           </Button>
         </div>

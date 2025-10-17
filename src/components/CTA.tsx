@@ -23,6 +23,7 @@ export const CTA = () => {
                 variant="outline" 
                 size="lg" 
                 className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 border-0 group"
+                onClick={() => window.location.href = '/auth'}
               >
                 Start Free Trial
                 <ArrowRight className="group-hover:translate-x-1 transition-transform" />
@@ -31,6 +32,7 @@ export const CTA = () => {
                 variant="ghost" 
                 size="lg"
                 className="text-primary-foreground hover:bg-primary-foreground/10"
+                onClick={() => window.location.href = '/auth'}
               >
                 Schedule Demo
               </Button>
