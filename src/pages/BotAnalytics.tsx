@@ -6,8 +6,9 @@ import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { 
   ArrowLeft, MessageSquare, Eye, TrendingUp, Users, Clock, 
-  ThumbsUp, Zap, Activity, BarChart3, TrendingDown
+  ThumbsUp, Zap, Activity, BarChart3, TrendingDown, Sparkles
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { 
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer 
@@ -238,7 +239,7 @@ export default function BotAnalytics() {
     });
   };
 
-  const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+  const COLORS = ['#00D9FF', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981'];
 
   const formatDuration = (ms: number) => {
     if (ms < 1000) return `${ms}ms`;
@@ -249,102 +250,87 @@ export default function BotAnalytics() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
+    <div className="min-h-screen bg-[var(--gradient-hero)]">
+      <header className="border-b border-border/50 bg-card/50 backdrop-blur-xl sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Button variant="ghost" onClick={() => navigate("/dashboard")}>
+          <Button variant="ghost" onClick={() => navigate("/dashboard")} className="backdrop-blur-sm">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back
           </Button>
-          <h1 className="text-xl font-semibold">Comprehensive Real-Time Analytics</h1>
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 bg-green-600 rounded-full animate-pulse" />
-            <span className="text-sm text-green-600 font-medium">Live</span>
+          <h1 className="text-xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            Real-Time Analytics Dashboard
+          </h1>
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-green-500/10 border border-green-500/20">
+            <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse shadow-lg shadow-green-500/50" />
+            <span className="text-sm text-green-500 font-semibold">Live</span>
           </div>
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-8 max-w-7xl">
         {loading ? (
-          <div className="text-center py-12">
-            <Activity className="w-12 h-12 mx-auto mb-4 animate-spin text-primary" />
-            <p className="text-muted-foreground">Loading analytics...</p>
+          <div className="text-center py-20">
+            <Activity className="w-16 h-16 mx-auto mb-4 animate-spin text-primary" />
+            <p className="text-muted-foreground text-lg font-medium">Loading advanced analytics...</p>
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-6">
             {/* Top Stats Row */}
             <div className="grid md:grid-cols-5 gap-4">
-              <Card className="p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <Eye className="w-5 h-5 text-blue-500" />
-                  <p className="text-sm text-muted-foreground">Widget Loads</p>
-                </div>
-                <p className="text-3xl font-bold">{stats.widgetLoads}</p>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <Users className="w-5 h-5 text-green-500" />
-                  <p className="text-sm text-muted-foreground">Chat Opens</p>
-                </div>
-                <p className="text-3xl font-bold">{stats.chatOpens}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {stats.engagementRate.toFixed(1)}% engagement
-                </p>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <MessageSquare className="w-5 h-5 text-purple-500" />
-                  <p className="text-sm text-muted-foreground">Conversations</p>
-                </div>
-                <p className="text-3xl font-bold">{stats.totalConversations}</p>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <TrendingUp className="w-5 h-5 text-orange-500" />
-                  <p className="text-sm text-muted-foreground">Messages</p>
-                </div>
-                <p className="text-3xl font-bold">{stats.totalMessages}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {stats.avgMessagesPerConv.toFixed(1)} avg/conv
-                </p>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <Zap className="w-5 h-5 text-yellow-500" />
-                  <p className="text-sm text-muted-foreground">Avg Response</p>
-                </div>
-                <p className="text-3xl font-bold">{formatDuration(stats.avgResponseTime)}</p>
-              </Card>
+              {[
+                { icon: Eye, label: "Widget Loads", value: stats.widgetLoads, color: "text-blue-500", extra: null },
+                { icon: Users, label: "Chat Opens", value: stats.chatOpens, color: "text-green-500", extra: `${stats.engagementRate.toFixed(1)}% engagement` },
+                { icon: MessageSquare, label: "Conversations", value: stats.totalConversations, color: "text-purple-500", extra: null },
+                { icon: TrendingUp, label: "Messages", value: stats.totalMessages, color: "text-orange-500", extra: `${stats.avgMessagesPerConv.toFixed(1)} avg/conv` },
+                { icon: Zap, label: "Avg Response", value: formatDuration(stats.avgResponseTime), color: "text-yellow-500", extra: null },
+              ].map((stat, idx) => (
+                <Card key={idx} className="relative group overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div className="relative p-6">
+                    <div className="flex items-center gap-3 mb-2">
+                      <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                      <p className="text-sm text-muted-foreground font-medium">{stat.label}</p>
+                    </div>
+                    <p className="text-3xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                      {stat.value}
+                    </p>
+                    {stat.extra && (
+                      <p className="text-xs text-muted-foreground mt-1 font-medium">{stat.extra}</p>
+                    )}
+                  </div>
+                </Card>
+              ))}
             </div>
 
             {/* Charts Section */}
             <div className="grid md:grid-cols-2 gap-6">
               {/* Message Volume Chart */}
-              <Card className="p-6">
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5" />
-                  Message Volume (Last 24h)
+              <Card className="relative overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 p-6">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-3xl" />
+                <h3 className="text-lg font-bold mb-6 flex items-center gap-2 relative z-10">
+                  <BarChart3 className="w-5 h-5 text-primary" />
+                  Message Volume (24h)
                 </h3>
                 <ResponsiveContainer width="100%" height={250}>
                   <LineChart data={timeSeriesData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="hour" />
-                    <YAxis />
-                    <Tooltip />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                    <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" style={{ fontSize: '12px' }} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" style={{ fontSize: '12px' }} />
+                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} />
                     <Legend />
-                    <Line type="monotone" dataKey="messages" stroke="#3b82f6" strokeWidth={2} />
-                    <Line type="monotone" dataKey="opens" stroke="#10b981" strokeWidth={2} />
+                    <Line type="monotone" dataKey="messages" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ fill: 'hsl(var(--primary))', r: 4 }} />
+                    <Line type="monotone" dataKey="opens" stroke="hsl(var(--accent))" strokeWidth={3} dot={{ fill: 'hsl(var(--accent))', r: 4 }} />
                   </LineChart>
                 </ResponsiveContainer>
               </Card>
 
               {/* Device Distribution */}
-              <Card className="p-6">
-                <h3 className="text-lg font-semibold mb-4">Device Distribution</h3>
+              <Card className="relative overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 p-6">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-accent/10 to-transparent rounded-full blur-3xl" />
+                <h3 className="text-lg font-bold mb-6 flex items-center gap-2 relative z-10">
+                  <Activity className="w-5 h-5 text-accent" />
+                  Device Distribution
+                </h3>
                 <ResponsiveContainer width="100%" height={250}>
                   <PieChart>
                     <Pie
@@ -353,7 +339,7 @@ export default function BotAnalytics() {
                       cy="50%"
                       labelLine={false}
                       label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                      outerRadius={80}
+                      outerRadius={90}
                       fill="#8884d8"
                       dataKey="value"
                     >
@@ -361,7 +347,7 @@ export default function BotAnalytics() {
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} />
                   </PieChart>
                 </ResponsiveContainer>
               </Card>
@@ -369,102 +355,129 @@ export default function BotAnalytics() {
 
             {/* Advanced Metrics */}
             <div className="grid md:grid-cols-3 gap-4">
-              <Card className="p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <Clock className="w-5 h-5 text-indigo-500" />
-                  <p className="text-sm text-muted-foreground">Avg Session Duration</p>
-                </div>
-                <p className="text-2xl font-bold">{formatDuration(stats.avgSessionDuration)}</p>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <ThumbsUp className="w-5 h-5 text-pink-500" />
-                  <p className="text-sm text-muted-foreground">Satisfaction Score</p>
-                </div>
-                <p className="text-2xl font-bold">{stats.satisfactionScore.toFixed(1)}/5</p>
-                <div className="flex gap-1 mt-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <div
-                      key={star}
-                      className={`w-4 h-4 rounded-full ${
-                        star <= Math.round(stats.satisfactionScore)
-                          ? 'bg-yellow-400'
-                          : 'bg-gray-300'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center gap-3 mb-2">
-                  <TrendingDown className="w-5 h-5 text-red-500" />
-                  <p className="text-sm text-muted-foreground">Engagement Rate</p>
-                </div>
-                <p className="text-2xl font-bold">{stats.engagementRate.toFixed(1)}%</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {stats.chatOpens} / {stats.widgetLoads} opened chat
-                </p>
-              </Card>
+              {[
+                { icon: Clock, label: "Avg Session Duration", value: formatDuration(stats.avgSessionDuration), color: "text-indigo-500" },
+                { icon: ThumbsUp, label: "Satisfaction Score", value: `${stats.satisfactionScore.toFixed(1)}/5`, color: "text-pink-500", stars: Math.round(stats.satisfactionScore) },
+                { icon: TrendingDown, label: "Engagement Rate", value: `${stats.engagementRate.toFixed(1)}%`, color: "text-red-500", extra: `${stats.chatOpens} / ${stats.widgetLoads}` },
+              ].map((metric, idx) => (
+                <Card key={idx} className="relative group overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all p-6">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div className="relative">
+                    <div className="flex items-center gap-3 mb-2">
+                      <metric.icon className={`w-5 h-5 ${metric.color}`} />
+                      <p className="text-sm text-muted-foreground font-medium">{metric.label}</p>
+                    </div>
+                    <p className="text-2xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                      {metric.value}
+                    </p>
+                    {metric.stars && (
+                      <div className="flex gap-1 mt-2">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <div
+                            key={star}
+                            className={`w-4 h-4 rounded-full transition-all ${
+                              star <= metric.stars
+                                ? 'bg-yellow-400 shadow-lg shadow-yellow-400/50'
+                                : 'bg-gray-300 dark:bg-gray-700'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
+                    {metric.extra && (
+                      <p className="text-xs text-muted-foreground mt-2 font-medium">{metric.extra}</p>
+                    )}
+                  </div>
+                </Card>
+              ))}
             </div>
 
-            {/* Recent Conversations */}
-            <Card className="p-6">
-              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                <MessageSquare className="w-5 h-5" />
-                Recent Conversations
-              </h2>
-
-              {conversations.length === 0 ? (
-                <p className="text-center py-8 text-muted-foreground">
-                  No conversations yet. Waiting for users to chat...
-                </p>
-              ) : (
-                <div className="space-y-4">
-                  {conversations.map((conv) => (
-                    <Card key={conv.id} className="p-4 bg-muted/30 hover:bg-muted/50 transition-colors">
-                      <div className="flex justify-between items-start mb-3">
-                        <div>
-                          <p className="font-semibold">
-                            {conv.user_name || conv.user_email || "Anonymous User"}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {new Date(conv.created_at).toLocaleString()}
-                          </p>
-                        </div>
-                        <div className="text-sm text-muted-foreground bg-primary/10 px-3 py-1 rounded-full">
-                          {conv.messages?.length || 0} messages
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        {conv.messages?.slice(0, 3).map((msg: any) => (
-                          <div
-                            key={msg.id}
-                            className={`text-sm p-3 rounded-lg ${
-                              msg.role === "user"
-                                ? "bg-primary/10 text-primary"
-                                : "bg-secondary"
-                            }`}
-                          >
-                            <span className="font-medium">
-                              {msg.role === "user" ? "User" : "Bot"}:
-                            </span>{" "}
-                            {msg.content.substring(0, 150)}
-                            {msg.content.length > 150 && "..."}
-                          </div>
-                        ))}
-                        {(conv.messages?.length || 0) > 3 && (
-                          <p className="text-xs text-muted-foreground text-center py-1">
-                            +{conv.messages.length - 3} more messages
-                          </p>
-                        )}
-                      </div>
-                    </Card>
-                  ))}
+            {/* Recent Conversations - Enhanced */}
+            <Card className="relative overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 p-6">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-primary/5 via-accent/5 to-transparent rounded-full blur-3xl" />
+              
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-2xl font-black flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-[var(--shadow-glow)]">
+                      <MessageSquare className="w-5 h-5 text-primary-foreground" />
+                    </div>
+                    <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                      Live Conversations
+                    </span>
+                  </h2>
+                  <Badge className="bg-green-500/10 text-green-500 border-green-500/20 shadow-sm">
+                    <Sparkles className="w-3 h-3 mr-1 animate-pulse" />
+                    Real-time Updates
+                  </Badge>
                 </div>
-              )}
+
+                {conversations.length === 0 ? (
+                  <div className="text-center py-16">
+                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mx-auto mb-4">
+                      <MessageSquare className="w-8 h-8 text-primary" />
+                    </div>
+                    <p className="text-lg font-medium text-muted-foreground">
+                      No conversations yet. Waiting for users to start chatting...
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {conversations.map((conv) => (
+                      <Card key={conv.id} className="relative group overflow-hidden bg-background/50 backdrop-blur-sm border-border/50 hover:border-primary/30 transition-all p-5 animate-in fade-in slide-in-from-bottom-4 duration-300">
+                        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        
+                        <div className="relative z-10">
+                          <div className="flex justify-between items-start mb-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-primary-foreground font-bold shadow-lg">
+                                {(conv.user_name || conv.user_email || "U")[0].toUpperCase()}
+                              </div>
+                              <div>
+                                <p className="font-bold text-foreground">
+                                  {conv.user_name || conv.user_email || "Anonymous User"}
+                                </p>
+                                <p className="text-xs text-muted-foreground font-medium">
+                                  {new Date(conv.created_at).toLocaleString()}
+                                </p>
+                              </div>
+                            </div>
+                            <Badge className="bg-primary/10 text-primary border-primary/20 shadow-sm font-semibold">
+                              {conv.messages?.length || 0} messages
+                            </Badge>
+                          </div>
+
+                          <div className="space-y-2">
+                            {conv.messages?.slice(0, 3).map((msg: any) => (
+                              <div
+                                key={msg.id}
+                                className={`text-sm p-3 rounded-xl transition-all ${
+                                  msg.role === "user"
+                                    ? "bg-gradient-to-r from-primary/10 to-primary/5 text-foreground border border-primary/20"
+                                    : "bg-secondary/50 text-secondary-foreground border border-border/50"
+                                }`}
+                              >
+                                <span className="font-bold text-xs uppercase tracking-wide opacity-70">
+                                  {msg.role === "user" ? "User" : "Bot"}
+                                </span>
+                                <p className="mt-1 leading-relaxed">
+                                  {msg.content.substring(0, 150)}
+                                  {msg.content.length > 150 && "..."}
+                                </p>
+                              </div>
+                            ))}
+                            {(conv.messages?.length || 0) > 3 && (
+                              <p className="text-xs text-muted-foreground text-center py-2 font-medium">
+                                +{conv.messages.length - 3} more messages in this conversation
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
             </Card>
           </div>
         )}

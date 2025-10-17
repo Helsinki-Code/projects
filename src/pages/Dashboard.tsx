@@ -4,13 +4,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Bot, Plus, Settings, MessageSquare, FileText, LogOut } from "lucide-react";
+import { Bot, Plus, Settings, MessageSquare, FileText, LogOut, BarChart3, Palette, TestTube2, TrendingUp, Users, Zap } from "lucide-react";
 import { User } from "@supabase/supabase-js";
+import { Badge } from "@/components/ui/badge";
 
 export default function Dashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [chatbots, setChatbots] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<Record<string, any>>({});
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -23,6 +25,7 @@ export default function Dashboard() {
       }
       setUser(session.user);
       fetchChatbots();
+      fetchOverallStats();
     };
 
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
@@ -59,61 +62,165 @@ export default function Dashboard() {
     }
   };
 
+  const fetchOverallStats = async () => {
+    try {
+      const { data: bots } = await supabase.from("chatbots").select("id");
+      if (!bots) return;
+
+      const botIds = bots.map(b => b.id);
+      
+      const { data: conversations } = await supabase
+        .from("conversations")
+        .select("id")
+        .in("chatbot_id", botIds);
+
+      const { data: messages } = await supabase
+        .from("messages")
+        .select("id")
+        .in("conversation_id", conversations?.map(c => c.id) || []);
+
+      const { data: sources } = await supabase
+        .from("knowledge_sources")
+        .select("id")
+        .in("chatbot_id", botIds);
+
+      setStats({
+        totalBots: bots.length,
+        totalConversations: conversations?.length || 0,
+        totalMessages: messages?.length || 0,
+        totalSources: sources?.length || 0,
+      });
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+    }
+  };
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate("/");
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border bg-card">
+    <div className="min-h-screen bg-[var(--gradient-hero)]">
+      {/* Header with glassmorphism */}
+      <header className="border-b border-border/50 bg-card/50 backdrop-blur-xl sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-              <Bot className="w-6 h-6 text-primary-foreground" />
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
+            <div className="relative group">
+              <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition-opacity" />
+              <div className="relative w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-[var(--shadow-glow)]">
+                <Bot className="w-7 h-7 text-primary-foreground" />
+              </div>
             </div>
-            <h1 className="text-2xl font-bold">Amro Bot</h1>
+            <span className="text-2xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              Amro Bot
+            </span>
           </div>
-          <Button variant="ghost" size="sm" onClick={handleLogout}>
-            <LogOut className="w-4 h-4 mr-2" />
-            Logout
-          </Button>
+          <div className="flex items-center gap-4">
+            <div className="hidden md:flex flex-col items-end">
+              <span className="text-sm font-medium">{user?.email}</span>
+              <span className="text-xs text-muted-foreground">Premium Account</span>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleLogout} className="backdrop-blur-sm">
+              <LogOut className="w-4 h-4 mr-2" />
+              Logout
+            </Button>
+          </div>
         </div>
       </header>
 
+      {/* Stats Overview */}
+      <div className="container mx-auto px-4 py-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <Card className="relative group overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="relative p-6">
+              <div className="flex items-center justify-between mb-2">
+                <Bot className="w-8 h-8 text-primary" />
+                <Zap className="w-4 h-4 text-primary animate-pulse" />
+              </div>
+              <div className="text-3xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent mb-1">
+                {stats.totalBots || 0}
+              </div>
+              <div className="text-sm text-muted-foreground font-medium">Active Bots</div>
+            </div>
+          </Card>
+
+          <Card className="relative group overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="relative p-6">
+              <Users className="w-8 h-8 text-primary mb-2" />
+              <div className="text-3xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent mb-1">
+                {stats.totalConversations || 0}
+              </div>
+              <div className="text-sm text-muted-foreground font-medium">Conversations</div>
+            </div>
+          </Card>
+
+          <Card className="relative group overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="relative p-6">
+              <MessageSquare className="w-8 h-8 text-primary mb-2" />
+              <div className="text-3xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent mb-1">
+                {stats.totalMessages || 0}
+              </div>
+              <div className="text-sm text-muted-foreground font-medium">Messages</div>
+            </div>
+          </Card>
+
+          <Card className="relative group overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="relative p-6">
+              <FileText className="w-8 h-8 text-primary mb-2" />
+              <div className="text-3xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent mb-1">
+                {stats.totalSources || 0}
+              </div>
+              <div className="text-sm text-muted-foreground font-medium">Knowledge Sources</div>
+            </div>
+          </Card>
+        </div>
+      </div>
+
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 pb-12">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h2 className="text-3xl font-bold mb-2">Your Chatbots</h2>
-            <p className="text-muted-foreground">
-              Create and manage your AI-powered chatbots
+            <h2 className="text-4xl font-black mb-2">
+              Your <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">AI Chatbots</span>
+            </h2>
+            <p className="text-muted-foreground text-lg">
+              Create and manage your intelligent AI assistants
             </p>
           </div>
           <Button
             variant="hero"
             size="lg"
             onClick={() => navigate("/bot/new")}
+            className="shadow-[var(--shadow-glow)]"
           >
             <Plus className="w-5 h-5 mr-2" />
-            Create Bot
+            Create New Bot
           </Button>
         </div>
 
         {loading ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">Loading your chatbots...</p>
+          <div className="text-center py-20">
+            <div className="inline-flex items-center gap-3 text-muted-foreground">
+              <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              <span>Loading your bots...</span>
+            </div>
           </div>
         ) : chatbots.length === 0 ? (
-          <Card className="p-12 text-center">
-            <Bot className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-xl font-semibold mb-2">No chatbots yet</h3>
-            <p className="text-muted-foreground mb-6">
-              Create your first chatbot to get started
+          <Card className="p-12 text-center bg-card/50 backdrop-blur-sm border-border/50">
+            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mx-auto mb-6">
+              <Bot className="w-10 h-10 text-primary" />
+            </div>
+            <h3 className="text-2xl font-bold mb-3">No chatbots yet</h3>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              Get started by creating your first AI-powered chatbot. It only takes a few minutes!
             </p>
-            <Button variant="hero" onClick={() => navigate("/bot/new")}>
-              <Plus className="w-4 h-4 mr-2" />
+            <Button variant="hero" size="lg" onClick={() => navigate("/bot/new")}>
+              <Plus className="w-5 h-5 mr-2" />
               Create Your First Bot
             </Button>
           </Card>
@@ -122,72 +229,92 @@ export default function Dashboard() {
             {chatbots.map((bot) => (
               <Card
                 key={bot.id}
-                className="p-6 hover:border-primary/50 transition-all duration-300 hover:shadow-[var(--shadow-card)] cursor-pointer"
+                className="group relative overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-[var(--shadow-card)] bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50"
                 onClick={() => navigate(`/bot/${bot.id}`)}
               >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                    <Bot className="w-6 h-6 text-primary-foreground" />
+                {/* Animated gradient background */}
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                
+                <div className="relative p-6">
+                  {/* Header */}
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                        <Bot className="w-6 h-6 text-primary-foreground" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg group-hover:text-primary transition-colors">{bot.name}</h3>
+                        <Badge variant={bot.status === "active" ? "default" : "secondary"} className="text-xs">
+                          {bot.status}
+                        </Badge>
+                      </div>
+                    </div>
                   </div>
-                  <div className={`px-2 py-1 rounded-full text-xs ${
-                    bot.status === 'active' 
-                      ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
-                      : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
-                  }`}>
-                    {bot.status}
+
+                  {/* Description */}
+                  <p className="text-sm text-muted-foreground mb-6 line-clamp-2 min-h-[40px]">
+                    {bot.description || "No description provided"}
+                  </p>
+
+                  {/* Model Info */}
+                  <div className="flex items-center gap-2 mb-6 text-xs">
+                    <Zap className="w-3 h-3 text-primary" />
+                    <span className="text-muted-foreground font-medium">
+                      {bot.model.split('/').pop()?.replace(/-/g, ' ').toUpperCase() || 'AI Model'}
+                    </span>
                   </div>
-                </div>
 
-                <h3 className="text-xl font-semibold mb-2">{bot.name}</h3>
-                <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
-                  {bot.description || "No description"}
-                </p>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/bot/${bot.id}/test`);
-                    }}
-                  >
-                    <MessageSquare className="w-4 h-4 mr-1" />
-                    Test
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/bot/${bot.id}/analytics`);
-                    }}
-                  >
-                    <FileText className="w-4 h-4 mr-1" />
-                    Analytics
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/bot/${bot.id}/customize`);
-                    }}
-                  >
-                    <Settings className="w-4 h-4 mr-1" />
-                    Customize
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/bot/${bot.id}/knowledge`);
-                    }}
-                  >
-                    <FileText className="w-4 h-4 mr-1" />
-                    Knowledge
-                  </Button>
+                  {/* Quick Actions */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/bot/${bot.id}/test`);
+                      }}
+                      className="backdrop-blur-sm"
+                    >
+                      <TestTube2 className="w-3 h-3 mr-1" />
+                      Test
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/bot/${bot.id}/analytics`);
+                      }}
+                      className="backdrop-blur-sm"
+                    >
+                      <BarChart3 className="w-3 h-3 mr-1" />
+                      Analytics
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/bot/${bot.id}/knowledge`);
+                      }}
+                      className="backdrop-blur-sm"
+                    >
+                      <FileText className="w-3 h-3 mr-1" />
+                      Knowledge
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/bot/${bot.id}/customize`);
+                      }}
+                      className="backdrop-blur-sm"
+                    >
+                      <Palette className="w-3 h-3 mr-1" />
+                      Customize
+                    </Button>
+                  </div>
                 </div>
               </Card>
             ))}
