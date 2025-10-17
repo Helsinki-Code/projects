@@ -7,8 +7,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Trash2, FileText, Globe, Type, Clock } from "lucide-react";
+import { 
+  ArrowLeft, Plus, Trash2, FileText, Globe, Type, Clock, 
+  Sparkles, TrendingUp, Database, Zap, RefreshCw, Calendar,
+  CheckCircle2, AlertCircle, Loader2, Link2, FileCode
+} from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
 import CrawlerLoader from "@/components/CrawlerLoader";
 import {
   Dialog,
@@ -227,160 +232,296 @@ export default function BotKnowledge() {
     }
   };
 
+  // Calculate stats
+  const totalSources = sources.length;
+  const completedSources = sources.filter(s => s.status === 'completed').length;
+  const totalPages = sources.reduce((acc, s) => acc + (s.metadata?.pages_crawled || 0), 0);
+  const totalWords = sources.reduce((acc, s) => acc + (s.metadata?.word_count || 0), 0);
+
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Button variant="ghost" onClick={() => navigate("/dashboard")}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
-          <h1 className="text-xl font-semibold">Knowledge Base</h1>
-          <div className="w-24" />
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+      {/* Header */}
+      <header className="border-b border-border/50 bg-card/80 backdrop-blur-xl sticky top-0 z-40">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button 
+                variant="ghost" 
+                onClick={() => navigate("/dashboard")}
+                className="hover:bg-accent/10 transition-all duration-200"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
+              </Button>
+              <div className="h-8 w-px bg-border/50" />
+              <div>
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                  Knowledge Base
+                </h1>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Professional AI-powered content management
+                </p>
+              </div>
+            </div>
+            
+            {/* Stats Pills */}
+            <div className="hidden md:flex items-center gap-3">
+              <div className="px-4 py-2 rounded-full bg-primary/10 border border-primary/20 flex items-center gap-2">
+                <Database className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium">{totalSources} Sources</span>
+              </div>
+              <div className="px-4 py-2 rounded-full bg-accent/10 border border-accent/20 flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-accent" />
+                <span className="text-sm font-medium">{totalWords.toLocaleString()} Words</span>
+              </div>
+            </div>
+          </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-5xl">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h2 className="text-3xl font-bold mb-2">Knowledge Sources</h2>
-            <p className="text-muted-foreground">
-              Add documents and URLs to train your bot
-            </p>
-          </div>
-
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="hero">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Source
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>Add Knowledge Source</DialogTitle>
-                <DialogDescription>
-                  Add documents, URLs, or text to train your chatbot
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-4 mt-4">
-                <div>
-                  <Label>Source Type</Label>
-                  <Select
-                    value={sourceType}
-                    onValueChange={(val: "website" | "text" | "document") => setSourceType(val)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="text">Text Content</SelectItem>
-                      <SelectItem value="website">Website URL</SelectItem>
-                      <SelectItem value="document">Document Upload</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {sourceType === "website" ? (
-                  <>
-                    <div>
-                      <Label htmlFor="url">Website URL</Label>
-                      <Input
-                        id="url"
-                        type="url"
-                        value={sourceUrl}
-                        onChange={(e) => setSourceUrl(e.target.value)}
-                        placeholder="https://example.com/documentation"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="frequency">Crawl Frequency</Label>
-                      <Select
-                        value={crawlFrequency}
-                        onValueChange={(val: any) => setCrawlFrequency(val)}
-                      >
-                        <SelectTrigger id="frequency">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="once">One Time Only</SelectItem>
-                          <SelectItem value="hourly">Every Hour</SelectItem>
-                          <SelectItem value="daily">Daily</SelectItem>
-                          <SelectItem value="weekly">Weekly</SelectItem>
-                          <SelectItem value="monthly">Monthly</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {crawlFrequency === 'once' 
-                          ? 'Website will be crawled once and never updated'
-                          : `Website will be automatically re-crawled ${crawlFrequency} to keep knowledge up-to-date`
-                        }
-                      </p>
-                    </div>
-                  </>
-                ) : sourceType === "document" ? (
+      <main className="container mx-auto px-6 py-8 max-w-7xl">
+        {/* Hero Section with Stats */}
+        <div className="mb-8 relative">
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 rounded-3xl blur-3xl -z-10" />
+          
+          <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl p-8 shadow-lg">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg">
+                    <Sparkles className="w-6 h-6 text-primary-foreground" />
+                  </div>
                   <div>
-                    <Label htmlFor="file">Upload Document</Label>
-                    <Input
-                      id="file"
-                      type="file"
-                      accept=".pdf,.txt,.doc,.docx"
-                      onChange={(e) => setFile(e.target.files?.[0] || null)}
-                    />
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Supported formats: PDF, TXT, DOC, DOCX
+                    <h2 className="text-3xl font-bold">Intelligent Knowledge Sources</h2>
+                    <p className="text-muted-foreground">
+                      Advanced crawling & AI-powered content processing
                     </p>
                   </div>
-                ) : (
-                  <div>
-                    <Label htmlFor="content">Text Content</Label>
-                    <Textarea
-                      id="content"
-                      value={textContent}
-                      onChange={(e) => setTextContent(e.target.value)}
-                      placeholder="Paste your text content here..."
-                      rows={10}
-                    />
+                </div>
+                
+                {/* Quick Stats Grid */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+                  <div className="bg-background/50 rounded-xl p-4 border border-border/50">
+                    <div className="flex items-center gap-2 mb-1">
+                      <FileCode className="w-4 h-4 text-primary" />
+                      <span className="text-xs font-medium text-muted-foreground">Sources</span>
+                    </div>
+                    <p className="text-2xl font-bold">{totalSources}</p>
                   </div>
-                )}
-
-                <Button
-                  onClick={addSource}
-                  variant="hero"
-                  className="w-full"
-                  disabled={
-                    uploading ||
-                    (sourceType === "website" ? !sourceUrl : 
-                     sourceType === "document" ? !file : 
-                     !textContent)
-                  }
-                >
-                  {uploading ? "Uploading..." : "Add Source"}
-                </Button>
+                  
+                  <div className="bg-background/50 rounded-xl p-4 border border-border/50">
+                    <div className="flex items-center gap-2 mb-1">
+                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                      <span className="text-xs font-medium text-muted-foreground">Active</span>
+                    </div>
+                    <p className="text-2xl font-bold">{completedSources}</p>
+                  </div>
+                  
+                  <div className="bg-background/50 rounded-xl p-4 border border-border/50">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Globe className="w-4 h-4 text-accent" />
+                      <span className="text-xs font-medium text-muted-foreground">Pages</span>
+                    </div>
+                    <p className="text-2xl font-bold">{totalPages}</p>
+                  </div>
+                  
+                  <div className="bg-background/50 rounded-xl p-4 border border-border/50">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Zap className="w-4 h-4 text-yellow-500" />
+                      <span className="text-xs font-medium text-muted-foreground">Words</span>
+                    </div>
+                    <p className="text-2xl font-bold">{(totalWords / 1000).toFixed(1)}K</p>
+                  </div>
+                </div>
               </div>
-            </DialogContent>
-          </Dialog>
+
+              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button 
+                    size="lg"
+                    className="bg-gradient-to-r from-primary to-accent hover:opacity-90 shadow-lg hover:shadow-xl transition-all duration-300 group lg:self-start"
+                  >
+                    <Plus className="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-300" />
+                    Add Source
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle className="text-2xl flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-primary" />
+                      Add Knowledge Source
+                    </DialogTitle>
+                    <DialogDescription>
+                      Add documents, URLs, or text to train your chatbot with professional-grade crawling
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <div className="space-y-6 mt-4">
+                    <div>
+                      <Label className="text-base font-semibold mb-3 block">Source Type</Label>
+                      <div className="grid grid-cols-3 gap-3">
+                        {[
+                          { value: 'text', icon: Type, label: 'Text Content', desc: 'Paste text directly' },
+                          { value: 'website', icon: Globe, label: 'Website', desc: 'Crawl entire site' },
+                          { value: 'document', icon: FileText, label: 'Document', desc: 'Upload files' },
+                        ].map((type) => (
+                          <button
+                            key={type.value}
+                            onClick={() => setSourceType(type.value as any)}
+                            className={`p-4 rounded-xl border-2 transition-all duration-200 hover:scale-105 ${
+                              sourceType === type.value
+                                ? 'border-primary bg-primary/10 shadow-lg'
+                                : 'border-border bg-card hover:border-primary/50'
+                            }`}
+                          >
+                            <type.icon className={`w-6 h-6 mx-auto mb-2 ${
+                              sourceType === type.value ? 'text-primary' : 'text-muted-foreground'
+                            }`} />
+                            <p className="font-semibold text-sm">{type.label}</p>
+                            <p className="text-xs text-muted-foreground mt-1">{type.desc}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {sourceType === "website" ? (
+                      <>
+                        <div>
+                          <Label htmlFor="url" className="text-base font-semibold mb-2 flex items-center gap-2">
+                            <Link2 className="w-4 h-4" />
+                            Website URL
+                          </Label>
+                          <Input
+                            id="url"
+                            type="url"
+                            value={sourceUrl}
+                            onChange={(e) => setSourceUrl(e.target.value)}
+                            placeholder="https://example.com/documentation"
+                            className="h-12 text-base"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="frequency" className="text-base font-semibold mb-2 flex items-center gap-2">
+                            <RefreshCw className="w-4 h-4" />
+                            Crawl Frequency
+                          </Label>
+                          <Select value={crawlFrequency} onValueChange={(val: any) => setCrawlFrequency(val)}>
+                            <SelectTrigger id="frequency" className="h-12 text-base">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="once">🔵 One Time Only</SelectItem>
+                              <SelectItem value="hourly">⚡ Every Hour</SelectItem>
+                              <SelectItem value="daily">📅 Daily</SelectItem>
+                              <SelectItem value="weekly">📆 Weekly</SelectItem>
+                              <SelectItem value="monthly">🗓️ Monthly</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-sm text-muted-foreground mt-2 p-3 bg-muted/50 rounded-lg">
+                            {crawlFrequency === 'once' 
+                              ? '🔒 Website will be crawled once and stored permanently'
+                              : `🔄 Website will be automatically re-crawled ${crawlFrequency} to keep knowledge fresh and up-to-date`
+                            }
+                          </p>
+                        </div>
+                      </>
+                    ) : sourceType === "document" ? (
+                      <div>
+                        <Label htmlFor="file" className="text-base font-semibold mb-2 flex items-center gap-2">
+                          <FileText className="w-4 h-4" />
+                          Upload Document
+                        </Label>
+                        <Input
+                          id="file"
+                          type="file"
+                          accept=".pdf,.txt,.doc,.docx"
+                          onChange={(e) => setFile(e.target.files?.[0] || null)}
+                          className="h-12"
+                        />
+                        <div className="mt-3 p-4 bg-muted/50 rounded-lg">
+                          <p className="text-sm font-medium mb-2">📄 Supported formats:</p>
+                          <div className="flex gap-2 flex-wrap">
+                            {['PDF', 'TXT', 'DOC', 'DOCX'].map(format => (
+                              <Badge key={format} variant="secondary">{format}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <Label htmlFor="content" className="text-base font-semibold mb-2 flex items-center gap-2">
+                          <Type className="w-4 h-4" />
+                          Text Content
+                        </Label>
+                        <Textarea
+                          id="content"
+                          value={textContent}
+                          onChange={(e) => setTextContent(e.target.value)}
+                          placeholder="Paste your text content here..."
+                          rows={12}
+                          className="font-mono text-sm"
+                        />
+                      </div>
+                    )}
+
+                    <Button
+                      onClick={addSource}
+                      size="lg"
+                      className="w-full bg-gradient-to-r from-primary to-accent hover:opacity-90 shadow-lg"
+                      disabled={
+                        uploading ||
+                        (sourceType === "website" ? !sourceUrl : 
+                         sourceType === "document" ? !file : 
+                         !textContent)
+                      }
+                    >
+                      {uploading ? (
+                        <>
+                          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-5 h-5 mr-2" />
+                          Add Source
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+          </div>
         </div>
 
+        {/* Sources List */}
         {loading ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">Loading sources...</p>
+          <div className="text-center py-20">
+            <Loader2 className="w-12 h-12 mx-auto mb-4 text-primary animate-spin" />
+            <p className="text-lg font-medium text-muted-foreground">Loading knowledge sources...</p>
           </div>
         ) : sources.length === 0 ? (
-          <Card className="p-12 text-center">
-            <FileText className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-xl font-semibold mb-2">No knowledge sources yet</h3>
-            <p className="text-muted-foreground mb-6">
-              Add sources to help your bot answer questions
-            </p>
-            <Button variant="hero" onClick={() => setDialogOpen(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              Add Your First Source
-            </Button>
+          <Card className="p-16 text-center border-dashed border-2 bg-card/50 backdrop-blur-sm">
+            <div className="max-w-md mx-auto">
+              <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+                <Database className="w-10 h-10 text-primary" />
+              </div>
+              <h3 className="text-2xl font-bold mb-3">No knowledge sources yet</h3>
+              <p className="text-muted-foreground mb-8 text-lg">
+                Add your first source to train your AI chatbot with professional-grade content
+              </p>
+              <Button 
+                size="lg"
+                className="bg-gradient-to-r from-primary to-accent hover:opacity-90 shadow-lg"
+                onClick={() => setDialogOpen(true)}
+              >
+                <Sparkles className="w-5 h-5 mr-2" />
+                Add Your First Source
+              </Button>
+            </div>
           </Card>
         ) : (
-          <div className="space-y-4">
+          <div className="grid gap-6">
             {sources.map((source) => {
               const crawlStats = source.crawl_stats as any;
               const isCrawling = source.status === 'pending' || source.status === 'crawling';
@@ -389,116 +530,153 @@ export default function BotKnowledge() {
                 : 0;
 
               return (
-                <Card key={source.id} className="p-6 relative overflow-hidden">
-                  {/* Show loader animation for crawling sources */}
+                <Card 
+                  key={source.id} 
+                  className="group hover:shadow-xl transition-all duration-300 border-border/50 bg-card/50 backdrop-blur-sm overflow-hidden relative animate-fade-in"
+                >
+                  {/* Background Gradient Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  
+                  {/* Crawling Overlay */}
                   {isCrawling && (
-                    <div className="absolute inset-0 bg-background/95 backdrop-blur-sm z-10 rounded-lg">
+                    <div className="absolute inset-0 bg-background/98 backdrop-blur-md z-10 rounded-lg">
                       <CrawlerLoader />
                     </div>
                   )}
 
-                  <div className="flex items-start justify-between">
-                    <div className="flex gap-4 flex-1">
-                      <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0 shadow-lg">
-                        {source.source_type === "website" && (
-                          <Globe className="w-6 h-6 text-primary-foreground" />
-                        )}
-                        {source.source_type === "text" && (
-                          <Type className="w-6 h-6 text-primary-foreground" />
-                        )}
-                        {source.source_type === "document" && (
-                          <FileText className="w-6 h-6 text-primary-foreground" />
-                        )}
-                      </div>
-
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2 flex-wrap">
-                          <h3 className="font-semibold">
-                            {source.source_type === "website"
-                              ? source.source_url
-                              : source.file_name || "Text Content"}
-                          </h3>
-                          <div
-                            className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${
-                              source.status === "completed"
-                                ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 shadow-sm"
-                                : source.status === "crawling" 
-                                ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 animate-pulse shadow-sm"
-                                : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300 animate-pulse shadow-sm"
-                            }`}
-                          >
-                            {source.status === "pending" ? "Processing" : source.status}
-                          </div>
-                          {source.crawl_frequency && source.crawl_frequency !== 'once' && (
-                            <div className="px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 shadow-sm flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              Auto-crawls {source.crawl_frequency}
-                            </div>
-                          )}
+                  <div className="p-6 relative">
+                    <div className="flex items-start justify-between gap-6">
+                      {/* Icon & Content */}
+                      <div className="flex gap-5 flex-1 min-w-0">
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                          {source.source_type === "website" && <Globe className="w-7 h-7 text-primary-foreground" />}
+                          {source.source_type === "text" && <Type className="w-7 h-7 text-primary-foreground" />}
+                          {source.source_type === "document" && <FileText className="w-7 h-7 text-primary-foreground" />}
                         </div>
 
-                        {/* Real-time crawl progress */}
-                        {isCrawling && crawlStats && (
-                          <div className="mb-3 p-3 rounded-md bg-muted/50 space-y-2">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="font-medium">Crawling progress</span>
-                              <span className="text-muted-foreground">
-                                {crawlStats.pages_crawled || 0} / {crawlStats.total_pages || '?'} pages
-                              </span>
+                        <div className="flex-1 min-w-0">
+                          {/* Header */}
+                          <div className="flex items-start gap-3 mb-3 flex-wrap">
+                            <h3 className="font-bold text-lg truncate flex-1 min-w-0">
+                              {source.source_type === "website"
+                                ? source.source_url
+                                : source.metadata?.title || source.file_name || "Text Content"}
+                            </h3>
+                            
+                            <div className="flex gap-2 flex-wrap">
+                              <Badge
+                                variant={source.status === "completed" ? "default" : "secondary"}
+                                className={`${
+                                  source.status === "completed"
+                                    ? "bg-green-500/20 text-green-700 dark:text-green-400 border-green-500/30"
+                                    : source.status === "crawling"
+                                    ? "bg-blue-500/20 text-blue-700 dark:text-blue-400 border-blue-500/30 animate-pulse"
+                                    : "bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border-yellow-500/30 animate-pulse"
+                                } shadow-sm`}
+                              >
+                                {source.status === "completed" && <CheckCircle2 className="w-3 h-3 mr-1" />}
+                                {source.status === "crawling" && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
+                                {source.status === "pending" && <AlertCircle className="w-3 h-3 mr-1" />}
+                                {source.status === "pending" ? "Processing" : source.status}
+                              </Badge>
+                              
+                              {source.crawl_frequency && source.crawl_frequency !== 'once' && (
+                                <Badge className="bg-purple-500/20 text-purple-700 dark:text-purple-400 border-purple-500/30 shadow-sm">
+                                  <RefreshCw className="w-3 h-3 mr-1" />
+                                  Auto-crawls {source.crawl_frequency}
+                                </Badge>
+                              )}
                             </div>
-                            <Progress value={progress} className="h-2" />
-                            {crawlStats.current_page && (
-                              <p className="text-xs text-muted-foreground truncate">
-                                📄 {crawlStats.current_page}
+                          </div>
+
+                          {/* Crawling Progress */}
+                          {isCrawling && crawlStats && (
+                            <div className="mb-4 p-4 rounded-xl bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20 space-y-3">
+                              <div className="flex items-center justify-between">
+                                <span className="font-semibold flex items-center gap-2">
+                                  <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                                  Crawling in progress
+                                </span>
+                                <span className="text-sm font-mono bg-background/50 px-3 py-1 rounded-full">
+                                  {crawlStats.pages_crawled || 0} / {crawlStats.total_pages || '?'} pages
+                                </span>
+                              </div>
+                              <Progress value={progress} className="h-2.5 bg-background/50" />
+                              {crawlStats.current_page && (
+                                <p className="text-xs text-muted-foreground truncate flex items-center gap-2">
+                                  <Globe className="w-3 h-3" />
+                                  {crawlStats.current_page}
+                                </p>
+                              )}
+                              <div className="flex gap-4 text-sm">
+                                <span className="flex items-center gap-1.5 text-muted-foreground">
+                                  <FileCode className="w-4 h-4" />
+                                  {crawlStats.characters_extracted?.toLocaleString() || 0} chars
+                                </span>
+                                <span className="flex items-center gap-1.5 text-muted-foreground">
+                                  <Link2 className="w-4 h-4" />
+                                  {crawlStats.links_found || 0} links
+                                </span>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Content Preview */}
+                          {source.content && !isCrawling && (
+                            <div className="mb-4">
+                              <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                                {source.content.substring(0, 200)}...
                               </p>
-                            )}
-                            <div className="flex gap-4 text-xs text-muted-foreground">
-                              <span>✏️ {crawlStats.characters_extracted?.toLocaleString() || 0} chars</span>
-                              <span>🔗 {crawlStats.links_found || 0} links</span>
                             </div>
-                          </div>
-                        )}
+                          )}
 
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {source.content?.substring(0, 200)}
-                          {source.content && source.content.length > 200 ? "..." : ""}
-                        </p>
-
-                        {/* Show metadata for completed sources */}
-                        {source.status === "completed" && source.metadata && (
-                          <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
-                            {(source.metadata as any).pages_crawled && (
-                              <span>📊 {(source.metadata as any).pages_crawled} pages</span>
+                          {/* Metadata Grid */}
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            {source.metadata?.pages_crawled > 0 && (
+                              <div className="flex items-center gap-2 text-sm bg-background/50 px-3 py-2 rounded-lg">
+                                <Globe className="w-4 h-4 text-primary flex-shrink-0" />
+                                <span className="font-semibold">{source.metadata.pages_crawled}</span>
+                                <span className="text-muted-foreground">pages</span>
+                              </div>
                             )}
-                            {(source.metadata as any).word_count && (
-                              <span>📝 {(source.metadata as any).word_count?.toLocaleString()} words</span>
+                            {source.metadata?.word_count > 0 && (
+                              <div className="flex items-center gap-2 text-sm bg-background/50 px-3 py-2 rounded-lg">
+                                <FileCode className="w-4 h-4 text-accent flex-shrink-0" />
+                                <span className="font-semibold">{source.metadata.word_count.toLocaleString()}</span>
+                                <span className="text-muted-foreground">words</span>
+                              </div>
+                            )}
+                            {source.last_crawled_at && (
+                              <div className="flex items-center gap-2 text-sm bg-background/50 px-3 py-2 rounded-lg">
+                                <Calendar className="w-4 h-4 text-green-500 flex-shrink-0" />
+                                <span className="text-muted-foreground truncate">
+                                  {new Date(source.last_crawled_at).toLocaleDateString()}
+                                </span>
+                              </div>
+                            )}
+                            {source.next_crawl_at && (
+                              <div className="flex items-center gap-2 text-sm bg-background/50 px-3 py-2 rounded-lg">
+                                <Clock className="w-4 h-4 text-purple-500 flex-shrink-0" />
+                                <span className="text-muted-foreground truncate">
+                                  {new Date(source.next_crawl_at).toLocaleDateString()}
+                                </span>
+                              </div>
                             )}
                           </div>
-                        )}
-
-                        {/* Show crawl timing */}
-                        {source.last_crawled_at && (
-                          <p className="text-xs text-muted-foreground mt-2">
-                            🕐 Last crawled: {new Date(source.last_crawled_at).toLocaleString()}
-                          </p>
-                        )}
-                        {source.next_crawl_at && (
-                          <p className="text-xs text-muted-foreground">
-                            ⏰ Next crawl: {new Date(source.next_crawl_at).toLocaleString()}
-                          </p>
-                        )}
+                        </div>
                       </div>
-                    </div>
 
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => deleteSource(source.id)}
-                      className="transition-all duration-200 hover:scale-110"
-                      disabled={isCrawling}
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
+                      {/* Delete Button */}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => deleteSource(source.id)}
+                        disabled={isCrawling}
+                        className="hover:bg-destructive/10 hover:text-destructive flex-shrink-0 transition-all duration-200"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
                 </Card>
               );
