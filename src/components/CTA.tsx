@@ -24,7 +24,7 @@ export const CTA = () => {
               Customer Experience?
             </h2>
             <p className="text-xl md:text-2xl mb-12 max-w-3xl mx-auto text-primary-foreground/90">
-              Join thousands of businesses using Amro Bot to provide instant, accurate support 24/7
+              Join thousands of businesses using AmroBot for intelligent AI-powered customer support
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
@@ -34,31 +34,31 @@ export const CTA = () => {
                 className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 border-0 group text-lg px-8 py-6 h-auto shadow-xl"
                 onClick={() => window.location.href = '/auth'}
               >
-                Start Free Trial
+                Subscribe Now
                 <ArrowRight className="group-hover:translate-x-1 transition-transform" />
               </Button>
               <Button 
                 variant="ghost" 
                 size="lg"
                 className="text-primary-foreground hover:bg-primary-foreground/10 border border-primary-foreground/30 text-lg px-8 py-6 h-auto"
-                onClick={() => window.location.href = '/auth'}
+                onClick={() => window.location.href = '/pricing'}
               >
-                Schedule Demo
+                View Pricing
               </Button>
             </div>
 
             <div className="flex flex-wrap justify-center gap-6 text-sm text-primary-foreground/75">
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">✓</div>
-                No credit card required
+                5 AI Chatbots
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">✓</div>
-                14-day free trial
+                Unlimited Conversations
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">✓</div>
-                Cancel anytime
+                Cancel Anytime
               </div>
             </div>
           </div>
