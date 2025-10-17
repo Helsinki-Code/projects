@@ -77,7 +77,17 @@ export default function BotTest() {
         }),
       });
 
-      if (!resp.ok || !resp.body) {
+      if (!resp.ok) {
+        if (resp.status === 402) {
+          throw new Error("AI credits exhausted. Please add credits to continue.");
+        }
+        if (resp.status === 429) {
+          throw new Error("Rate limit exceeded. Please try again later.");
+        }
+        throw new Error("Failed to get response");
+      }
+
+      if (!resp.body) {
         throw new Error("Failed to get response");
       }
 

@@ -93,27 +93,21 @@ export default function BotCustomize() {
     }
   };
 
-  const embedCode = `<script>
-  (function() {
-    var iframe = document.createElement('iframe');
-    iframe.src = '${window.location.origin}/widget/${id}';
-    iframe.style.position = 'fixed';
-    iframe.style.bottom = '0';
-    iframe.style.right = '0';
-    iframe.style.width = '100%';
-    iframe.style.height = '100%';
-    iframe.style.border = 'none';
-    iframe.style.zIndex = '999999';
-    iframe.style.pointerEvents = 'none';
-    iframe.onload = function() {
-      iframe.contentWindow.postMessage('chatbot-ready', '*');
-    };
-    document.body.appendChild(iframe);
-    
-    // Allow iframe interaction
-    iframe.style.pointerEvents = 'auto';
-  })();
-</script>`;
+  const positionStyles = {
+    'bottom-right': 'bottom: 20px; right: 20px;',
+    'bottom-left': 'bottom: 20px; left: 20px;',
+    'top-right': 'top: 20px; right: 20px;',
+    'top-left': 'top: 20px; left: 20px;',
+  };
+
+  const embedCode = `<!-- AmroBOT Chatbot Widget -->
+<iframe 
+  src="${window.location.origin}/widget/${id}" 
+  style="position: fixed; ${positionStyles[position as keyof typeof positionStyles]} border: none; z-index: 9999;" 
+  width="400" 
+  height="650"
+  allow="microphone; camera"
+></iframe>`;
 
   return (
     <div className="min-h-screen bg-background">

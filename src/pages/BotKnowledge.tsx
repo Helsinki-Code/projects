@@ -11,6 +11,7 @@ import { ArrowLeft, Plus, Trash2, FileText, Globe, Type } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -166,6 +167,9 @@ export default function BotKnowledge() {
             <DialogContent className="max-w-2xl">
               <DialogHeader>
                 <DialogTitle>Add Knowledge Source</DialogTitle>
+                <DialogDescription>
+                  Add documents, URLs, or text to train your chatbot
+                </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4 mt-4">
