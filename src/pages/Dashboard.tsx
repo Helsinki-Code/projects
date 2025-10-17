@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Bot, Plus, Settings, MessageSquare, FileText, LogOut, BarChart3, Palette, TestTube2, TrendingUp, Users, Zap, CheckCircle2 } from "lucide-react";
 import { User } from "@supabase/supabase-js";
 import { Badge } from "@/components/ui/badge";
+import logo from "@/assets/amrobot-logo.png";
 
 export default function Dashboard() {
   const [user, setUser] = useState<User | null>(null);
@@ -217,14 +218,9 @@ export default function Dashboard() {
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-xl sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
-            <div className="relative group">
-              <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition-opacity" />
-              <div className="relative w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-[var(--shadow-glow)]">
-                <Bot className="w-7 h-7 text-primary-foreground" />
-              </div>
-            </div>
+            <img src={logo} alt="AmroBot Logo" className="w-12 h-12" />
             <span className="text-2xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              Amro Bot
+              AmroBot
             </span>
           </div>
           <div className="flex items-center gap-4">
