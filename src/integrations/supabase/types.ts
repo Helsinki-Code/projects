@@ -186,11 +186,15 @@ export type Database = {
         Row: {
           chatbot_id: string
           content: string | null
+          crawl_frequency: string | null
+          crawl_stats: Json | null
           created_at: string | null
           file_name: string | null
           file_path: string | null
           id: string
+          last_crawled_at: string | null
           metadata: Json | null
+          next_crawl_at: string | null
           source_type: string
           source_url: string | null
           status: string
@@ -199,11 +203,15 @@ export type Database = {
         Insert: {
           chatbot_id: string
           content?: string | null
+          crawl_frequency?: string | null
+          crawl_stats?: Json | null
           created_at?: string | null
           file_name?: string | null
           file_path?: string | null
           id?: string
+          last_crawled_at?: string | null
           metadata?: Json | null
+          next_crawl_at?: string | null
           source_type: string
           source_url?: string | null
           status?: string
@@ -212,11 +220,15 @@ export type Database = {
         Update: {
           chatbot_id?: string
           content?: string | null
+          crawl_frequency?: string | null
+          crawl_stats?: Json | null
           created_at?: string | null
           file_name?: string | null
           file_path?: string | null
           id?: string
+          last_crawled_at?: string | null
           metadata?: Json | null
+          next_crawl_at?: string | null
           source_type?: string
           source_url?: string | null
           status?: string
@@ -317,6 +329,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_next_crawl_time: {
+        Args: { base_time?: string; frequency: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
