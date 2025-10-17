@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Plus, Trash2, FileText, Globe, Type } from "lucide-react";
+import CrawlerLoader from "@/components/CrawlerLoader";
 import {
   Dialog,
   DialogContent,
@@ -318,10 +319,17 @@ export default function BotKnowledge() {
         ) : (
           <div className="space-y-4">
             {sources.map((source) => (
-              <Card key={source.id} className="p-6">
+              <Card key={source.id} className="p-6 relative overflow-hidden">
+                {/* Show loader animation for pending sources */}
+                {source.status === "pending" && (
+                  <div className="absolute inset-0 bg-background/95 backdrop-blur-sm z-10 rounded-lg">
+                    <CrawlerLoader />
+                  </div>
+                )}
+
                 <div className="flex items-start justify-between">
                   <div className="flex gap-4 flex-1">
-                    <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0">
+                    <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0 shadow-lg">
                       {source.source_type === "website" && (
                         <Globe className="w-6 h-6 text-primary-foreground" />
                       )}
@@ -341,17 +349,18 @@ export default function BotKnowledge() {
                             : source.file_name || "Text Content"}
                         </h3>
                         <div
-                          className={`px-2 py-1 rounded-full text-xs ${
+                          className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${
                             source.status === "completed"
-                              ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                              : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300"
+                              ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 shadow-sm"
+                              : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300 animate-pulse shadow-sm"
                           }`}
                         >
-                          {source.status}
+                          {source.status === "pending" ? "Processing" : source.status}
                         </div>
                       </div>
                       <p className="text-sm text-muted-foreground line-clamp-2">
-                        {source.content?.substring(0, 200)}...
+                        {source.content?.substring(0, 200)}
+                        {source.content && source.content.length > 200 ? "..." : ""}
                       </p>
                     </div>
                   </div>
@@ -360,6 +369,7 @@ export default function BotKnowledge() {
                     variant="ghost"
                     size="icon"
                     onClick={() => deleteSource(source.id)}
+                    className="transition-all duration-200 hover:scale-110"
                   >
                     <Trash2 className="w-4 h-4 text-destructive" />
                   </Button>
