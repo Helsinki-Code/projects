@@ -1,416 +1,184 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import FirecrawlApp from "https://esm.sh/@mendable/firecrawl-js@1.11.0";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
 interface CrawlStats {
   pages_crawled: number;
-  total_pages: number;
-  current_page: string;
-  characters_extracted: number;
-  links_found: number;
-  crawl_started_at: string;
-  errors: string[];
+  total_characters: number;
+  last_error?: string;
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
+  if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { url, sourceId, frequency = 'once' } = await req.json();
+    const { url, sourceId, frequency } = await req.json();
+    console.log(`Starting Firecrawl crawl for URL: ${url} with frequency: ${frequency}`);
 
-    if (!url || !sourceId) {
-      return new Response(
-        JSON.stringify({ error: "Missing url or sourceId" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const firecrawlApiKey = Deno.env.get('FIRECRAWL_API_KEY');
+
+    if (!firecrawlApiKey) {
+      throw new Error('FIRECRAWL_API_KEY is not configured. Please add it in your secrets.');
     }
 
-    console.log(`Starting deep crawl for URL: ${url} with frequency: ${frequency}`);
+    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
-
-    // Initialize crawl stats
-    const crawlStartTime = new Date().toISOString();
-    const crawlStats: CrawlStats = {
+    // Update status to crawling
+    const initialStats: CrawlStats = {
       pages_crawled: 0,
-      total_pages: 0,
-      current_page: url,
-      characters_extracted: 0,
-      links_found: 0,
-      crawl_started_at: crawlStartTime,
-      errors: []
+      total_characters: 0,
     };
 
-    // Update status to crawling with initial stats
     await supabase
       .from('knowledge_sources')
       .update({
         status: 'crawling',
-        crawl_stats: crawlStats
+        crawl_stats: initialStats,
+        last_crawled_at: new Date().toISOString(),
       })
       .eq('id', sourceId);
 
-    // Perform deep crawl
-    const { content, stats, title } = await deepCrawl(url, supabase, sourceId, crawlStats);
+    // Initialize Firecrawl
+    const firecrawl = new FirecrawlApp({ apiKey: firecrawlApiKey });
 
-    // Calculate next crawl time based on frequency
-    const now = new Date();
+    // Start crawl with Firecrawl API
+    console.log('Initiating Firecrawl crawl...');
+    const crawlResult = await firecrawl.crawlUrl(url, {
+      limit: 200, // Maximum pages to crawl
+      scrapeOptions: {
+        formats: ['markdown', 'html'],
+        onlyMainContent: true,
+        includeTags: ['article', 'main', 'section', 'div', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+        excludeTags: ['nav', 'footer', 'header', 'aside', 'script', 'style'],
+      },
+      maxDepth: 5, // How deep to follow links
+    });
+
+    if (!crawlResult.success) {
+      throw new Error(`Firecrawl crawl failed: ${crawlResult.error || 'Unknown error'}`);
+    }
+
+    console.log(`Firecrawl completed successfully. Processing ${crawlResult.data?.length || 0} pages...`);
+
+    // Process crawled pages
+    const pages = crawlResult.data || [];
+    let combinedContent = '';
+    let totalChars = 0;
+
+    for (const page of pages) {
+      if (page.markdown) {
+        const pageContent = `\n\n=== ${page.metadata?.title || page.url || 'Page'} ===\nURL: ${page.url}\n\n${page.markdown}\n`;
+        combinedContent += pageContent;
+        totalChars += page.markdown.length;
+      }
+    }
+
+    // Calculate next crawl time
     let nextCrawlAt = null;
     if (frequency !== 'once') {
+      const now = new Date();
       switch (frequency) {
         case 'hourly':
-          nextCrawlAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
+          nextCrawlAt = new Date(now.getTime() + 60 * 60 * 1000);
           break;
         case 'daily':
-          nextCrawlAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+          nextCrawlAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
           break;
         case 'weekly':
-          nextCrawlAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+          nextCrawlAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
           break;
         case 'monthly':
-          nextCrawlAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+          nextCrawlAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
           break;
       }
     }
 
-    // Update the knowledge source with final results
+    const finalStats: CrawlStats = {
+      pages_crawled: pages.length,
+      total_characters: totalChars,
+    };
+
+    // Update source with results
     const { error: updateError } = await supabase
       .from('knowledge_sources')
       .update({
-        content: content,
+        content: combinedContent,
         status: 'completed',
-        crawl_frequency: frequency,
-        last_crawled_at: now.toISOString(),
-        next_crawl_at: nextCrawlAt,
-        crawl_stats: stats,
+        crawl_stats: finalStats,
+        next_crawl_at: nextCrawlAt?.toISOString(),
         metadata: {
-          title: title,
-          word_count: content.split(/\s+/).length,
-          pages_crawled: stats.pages_crawled,
-          crawled_at: now.toISOString(),
-        }
+          crawl_method: 'firecrawl',
+          pages_found: pages.length,
+          total_size: totalChars,
+          crawled_at: new Date().toISOString(),
+        },
       })
       .eq('id', sourceId);
 
     if (updateError) {
-      console.error("Error updating source:", updateError);
+      console.error('Error updating source:', updateError);
       throw updateError;
     }
 
-    console.log(`Successfully crawled ${url} - ${stats.pages_crawled} pages, ${content.length} characters`);
+    console.log(`Successfully crawled ${url} - ${pages.length} pages, ${totalChars} characters`);
 
     return new Response(
-      JSON.stringify({ 
-        success: true, 
-        stats: stats,
-        content_preview: content.substring(0, 200) + "...",
-        next_crawl_at: nextCrawlAt
+      JSON.stringify({
+        success: true,
+        stats: finalStats,
+        pages: pages.length,
       }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      }
     );
-  } catch (e) {
-    console.error("crawl-website error:", e);
-    
-    // Update source with error status
-    const { sourceId } = await req.json().catch(() => ({}));
-    if (sourceId) {
-      const supabase = createClient(
-        Deno.env.get('SUPABASE_URL') ?? '',
-        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-      );
-      await supabase
-        .from('knowledge_sources')
-        .update({
-          status: 'failed',
-          crawl_stats: {
-            errors: [e instanceof Error ? e.message : "Unknown error"]
-          }
-        })
-        .eq('id', sourceId);
+
+  } catch (error) {
+    console.error('crawl-website error:', error);
+
+    // Try to update the source status to failed if we have the sourceId
+    try {
+      const { sourceId } = await req.json();
+      if (sourceId) {
+        const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+        const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+        const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+
+        await supabase
+          .from('knowledge_sources')
+          .update({
+            status: 'failed',
+            crawl_stats: {
+              pages_crawled: 0,
+              total_characters: 0,
+              last_error: error instanceof Error ? error.message : String(error),
+            },
+          })
+          .eq('id', sourceId);
+      }
+    } catch (updateError) {
+      console.error('Error updating source on failure:', updateError);
     }
-    
+
     return new Response(
-      JSON.stringify({ 
-        error: e instanceof Error ? e.message : "Unknown error",
-        details: e instanceof Error ? e.stack : undefined
+      JSON.stringify({
+        error: error instanceof Error ? error.message : 'Unknown error',
+        details: error instanceof Error ? error.toString() : String(error),
       }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      }
     );
   }
 });
-
-interface UrlDepthPair {
-  url: string;
-  depth: number;
-}
-
-async function deepCrawl(
-  startUrl: string, 
-  supabase: any, 
-  sourceId: string, 
-  initialStats: CrawlStats
-): Promise<{ content: string, stats: CrawlStats, title: string }> {
-  const visited = new Set<string>();
-  const toVisit: UrlDepthPair[] = [{ url: startUrl, depth: 0 }];
-  const baseUrl = new URL(startUrl);
-  const baseDomain = baseUrl.hostname;
-  
-  const contentMap = new Map<string, string>();
-  let mainTitle = '';
-  const stats = { ...initialStats };
-  const maxPages = 200; // Professional crawling limit
-  const maxDepth = 5; // Deeper crawling
-
-  while (toVisit.length > 0 && visited.size < maxPages) {
-    const current = toVisit.shift()!;
-    const currentUrl = current.url;
-    const currentDepth = current.depth;
-    
-    if (visited.has(currentUrl)) continue;
-    visited.add(currentUrl);
-
-    try {
-      stats.current_page = currentUrl;
-      stats.pages_crawled = visited.size;
-      stats.total_pages = Math.max(stats.total_pages, visited.size + toVisit.length);
-
-      // Update progress in real-time
-      await supabase
-        .from('knowledge_sources')
-        .update({ crawl_stats: stats })
-        .eq('id', sourceId);
-
-      console.log(`Crawling page ${visited.size}/${maxPages} (depth ${currentDepth}/${maxDepth}): ${currentUrl}`);
-
-      const response = await fetch(currentUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.5',
-          'Connection': 'keep-alive',
-        },
-        signal: AbortSignal.timeout(15000) // 15 second timeout
-      });
-
-      if (!response.ok) {
-        stats.errors.push(`Failed to fetch ${currentUrl}: ${response.status}`);
-        continue;
-      }
-
-      const html = await response.text();
-      
-      // Extract title from first page
-      if (!mainTitle) {
-        mainTitle = extractTitle(html);
-      }
-
-      // Extract and accumulate content with deduplication
-      const pageContent = extractTextFromHTML(html, currentUrl);
-      if (pageContent.length > 100) { // Only store substantial content
-        contentMap.set(currentUrl, pageContent);
-        stats.characters_extracted += pageContent.length;
-      }
-
-      // Extract links for further crawling (only if depth < maxDepth)
-      if (currentDepth < maxDepth) {
-        const links = extractInternalLinks(html, currentUrl, baseDomain);
-        stats.links_found += links.length;
-        
-        for (const link of links) {
-          if (!visited.has(link) && !toVisit.some(item => item.url === link)) {
-            toVisit.push({ url: link, depth: currentDepth + 1 });
-          }
-        }
-      }
-
-      // Small delay to be respectful
-      await new Promise(resolve => setTimeout(resolve, 100));
-
-    } catch (error) {
-      const errorMsg = `Error crawling ${currentUrl}: ${error instanceof Error ? error.message : 'Unknown error'}`;
-      console.error(errorMsg);
-      stats.errors.push(errorMsg);
-    }
-  }
-
-  // Combine all content
-  let allContent = '';
-  for (const [url, content] of contentMap.entries()) {
-    allContent += `\n\n=== PAGE: ${url} ===\n\n${content}`;
-  }
-
-  return {
-    content: allContent.trim(),
-    stats,
-    title: mainTitle
-  };
-}
-
-function extractInternalLinks(html: string, currentUrl: string, baseDomain: string): string[] {
-  const links: string[] = [];
-  const seenUrls = new Set<string>();
-  
-  // Match all possible href patterns (single quotes, double quotes, no quotes)
-  const linkPatterns = [
-    /<a[^>]+href=["']([^"']+)["']/gi,
-    /<a[^>]+href=([^\s>]+)/gi,
-  ];
-
-  for (const linkRegex of linkPatterns) {
-    let match;
-    while ((match = linkRegex.exec(html)) !== null) {
-      try {
-        let href = match[1].trim();
-        
-        // Skip empty, anchors, javascript, mailto, tel, data URIs
-        if (!href || 
-            href.startsWith('#') || 
-            href.startsWith('javascript:') || 
-            href.startsWith('mailto:') || 
-            href.startsWith('tel:') ||
-            href.startsWith('data:')) {
-          continue;
-        }
-        
-        // Remove quotes if present
-        href = href.replace(/["']/g, '');
-
-        // Convert relative URLs to absolute
-        const absoluteUrl = new URL(href, currentUrl).href;
-        const linkUrl = new URL(absoluteUrl);
-
-        // Only include links from the same domain (including subdomains)
-        const linkDomain = linkUrl.hostname;
-        const isSameDomain = linkDomain === baseDomain || linkDomain.endsWith('.' + baseDomain);
-        
-        if (isSameDomain) {
-          // Remove hash fragments and trailing slashes for consistency
-          linkUrl.hash = '';
-          let cleanUrl = linkUrl.href.replace(/\/$/, '');
-          
-          // Avoid duplicates
-          if (!seenUrls.has(cleanUrl)) {
-            seenUrls.add(cleanUrl);
-            links.push(cleanUrl);
-          }
-        }
-      } catch (e) {
-        // Invalid URL, skip silently
-      }
-    }
-  }
-
-  console.log(`Found ${links.length} internal links on ${currentUrl}`);
-  if (links.length > 0) {
-    console.log(`First few links: ${links.slice(0, 5).join(', ')}`);
-  }
-
-  return links;
-}
-
-function extractTitle(html: string): string {
-  const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-  if (titleMatch) return titleMatch[1].trim();
-  
-  const h1Match = html.match(/<h1[^>]*>([^<]+)<\/h1>/i);
-  if (h1Match) return h1Match[1].trim();
-  
-  return "Untitled";
-}
-
-function extractTextFromHTML(html: string, url: string): string {
-  console.log(`Extracting text from ${url}, HTML length: ${html.length}`);
-  
-  // AGGRESSIVE cleaning - remove all noise
-  let cleanHtml = html;
-  
-  // Remove scripts, styles, and other non-content tags
-  cleanHtml = cleanHtml.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
-  cleanHtml = cleanHtml.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
-  cleanHtml = cleanHtml.replace(/<noscript[^>]*>[\s\S]*?<\/noscript>/gi, '');
-  cleanHtml = cleanHtml.replace(/<svg[^>]*>[\s\S]*?<\/svg>/gi, '');
-  cleanHtml = cleanHtml.replace(/<!--[\s\S]*?-->/g, '');
-  
-  let content = '';
-  
-  // Extract title
-  const title = extractTitle(html);
-  content += `# ${title}\n\nURL: ${url}\n\n`;
-  
-  // Extract meta tags
-  const metaDescMatch = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i);
-  if (metaDescMatch) {
-    content += `Description: ${metaDescMatch[1]}\n\n`;
-  }
-  
-  // SIMPLE BUT EFFECTIVE: Extract ALL visible text from body
-  const bodyMatch = cleanHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  if (bodyMatch) {
-    let bodyContent = bodyMatch[1];
-    
-    // Remove navigation, headers, footers (but don't be too aggressive)
-    bodyContent = bodyContent.replace(/<nav[^>]*>[\s\S]*?<\/nav>/gi, '');
-    bodyContent = bodyContent.replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, '');
-    
-    // Extract ALL text by removing HTML tags
-    let allText = bodyContent.replace(/<[^>]+>/g, ' ');
-    
-    // Decode HTML entities
-    allText = allText
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&#x27;/g, "'")
-      .replace(/&mdash;/g, '—')
-      .replace(/&ndash;/g, '–')
-      .replace(/&hellip;/g, '...')
-      .replace(/&lsquo;/g, "'")
-      .replace(/&rsquo;/g, "'")
-      .replace(/&ldquo;/g, '"')
-      .replace(/&rdquo;/g, '"');
-    
-    // Clean up whitespace but preserve some structure
-    allText = allText
-      .replace(/\r\n/g, '\n')
-      .replace(/\r/g, '\n')
-      .replace(/\t/g, ' ')
-      .replace(/ {2,}/g, ' ')
-      .replace(/\n{3,}/g, '\n\n')
-      .split('\n')
-      .map(line => line.trim())
-      .filter(line => line.length > 0)
-      .join('\n');
-    
-    content += allText;
-  } else {
-    // Ultimate fallback - just strip all tags from entire HTML
-    let allText = cleanHtml.replace(/<[^>]+>/g, ' ');
-    allText = allText
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/\s+/g, ' ')
-      .trim();
-    content += allText;
-  }
-  
-  const finalLength = content.length;
-  console.log(`Extracted ${finalLength} characters from ${url}`);
-  
-  if (finalLength < 100) {
-    console.warn(`WARNING: Only extracted ${finalLength} characters from ${url} - this might be an error!`);
-  }
-  
-  return content.trim();
-}

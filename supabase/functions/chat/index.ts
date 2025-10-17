@@ -36,10 +36,10 @@ serve(async (req) => {
       throw new Error('Chatbot not found');
     }
 
-    // Get knowledge sources for context
+    // Get knowledge sources for context with crawl stats
     const { data: knowledgeSources } = await supabase
       .from('knowledge_sources')
-      .select('content, source_type, source_url, metadata')
+      .select('content, source_type, source_url, metadata, crawl_stats')
       .eq('chatbot_id', chatbotId)
       .eq('status', 'completed');
 
@@ -52,16 +52,28 @@ serve(async (req) => {
         if (ks.content) {
           const sourceType = ks.source_type.toUpperCase();
           const sourceUrl = ks.source_url || 'Internal';
-          const title = ks.metadata?.title || 'Untitled';
-          const wordCount = ks.metadata?.word_count || 0;
+          const stats = (ks as any).crawl_stats || {};
+          const crawlMethod = ks.metadata?.crawl_method || 'standard';
           
-          contextInfo += `--- SOURCE: ${sourceType} ---\n`;
-          contextInfo += `Title: ${title}\n`;
-          contextInfo += `URL: ${sourceUrl}\n`;
-          contextInfo += `Words: ${wordCount}\n\n`;
+          contextInfo += `--- SOURCE: ${sourceType}`;
+          if (crawlMethod === 'firecrawl') {
+            contextInfo += ` (AI-Powered Crawl)`;
+          }
+          contextInfo += ` ---\n`;
           
-          // Include FULL content, not just 500 chars
-          contextInfo += `${ks.content}\n\n`;
+          if (sourceUrl !== 'Internal') {
+            contextInfo += `URL: ${sourceUrl}\n`;
+          }
+          
+          if (stats.pages_crawled) {
+            contextInfo += `Pages: ${stats.pages_crawled}\n`;
+          }
+          
+          if (stats.total_characters) {
+            contextInfo += `Content Size: ${Math.round(stats.total_characters / 1000)}K characters\n`;
+          }
+          
+          contextInfo += `\n${ks.content}\n\n`;
           contextInfo += `--- END OF SOURCE ---\n\n`;
         }
       }
@@ -69,6 +81,7 @@ serve(async (req) => {
       contextInfo += '\n=== END OF KNOWLEDGE BASE ===\n\n';
       contextInfo += 'IMPORTANT INSTRUCTIONS:\n';
       contextInfo += '- Always cite the source when using information from the knowledge base\n';
+      contextInfo += '- The content includes markdown formatting - use it to understand structure\n';
       contextInfo += '- If the user asks something covered in the knowledge base, provide detailed information from it\n';
       contextInfo += '- If information is not in the knowledge base, clearly state that\n';
       contextInfo += '- Use specific details, numbers, and facts from the knowledge base when relevant\n';
