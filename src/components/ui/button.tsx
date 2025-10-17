@@ -9,13 +9,13 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-md",
-        hero: "bg-gradient-to-r from-primary via-accent to-accent text-primary-foreground hover:shadow-[var(--shadow-glow)] hover:scale-105",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-border bg-transparent hover:bg-secondary hover:text-secondary-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-secondary hover:text-secondary-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-[var(--shadow-glow)] transition-all",
+        hero: "bg-gradient-to-r from-primary via-accent to-primary text-primary-foreground hover:shadow-[var(--shadow-glow)] hover:scale-105 animate-shimmer bg-[length:200%_100%]",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm hover:shadow-md",
+        outline: "border border-border bg-secondary/30 backdrop-blur-sm hover:bg-secondary hover:text-secondary-foreground hover:border-primary/50",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-sm",
+        ghost: "hover:bg-secondary/50 hover:text-secondary-foreground backdrop-blur-sm",
+        link: "text-primary underline-offset-4 hover:underline hover:text-primary-glow",
       },
       size: {
         default: "h-11 px-6 py-2",
