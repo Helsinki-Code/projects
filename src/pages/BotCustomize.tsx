@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Palette, Eye, Bot } from "lucide-react";
+import { ArrowLeft, Palette, Eye, Bot, Lock } from "lucide-react";
 import logo from "@/assets/amrobot-logo.png";
 import {
   Select,
@@ -30,10 +30,34 @@ export default function BotCustomize() {
   const [placeholderText, setPlaceholderText] = useState("Type your message...");
   const [botNameDisplay, setBotNameDisplay] = useState("");
   const [showBranding, setShowBranding] = useState(true);
+  const [hasSubscription, setHasSubscription] = useState(false);
+  const [checkingSubscription, setCheckingSubscription] = useState(true);
 
   useEffect(() => {
+    checkSubscription();
     fetchSettings();
   }, [id]);
+
+  const checkSubscription = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("check-subscription");
+      if (error) throw error;
+      setHasSubscription(data?.subscribed || false);
+      if (!data?.subscribed) {
+        toast({
+          variant: "destructive",
+          title: "Subscription Required",
+          description: "You need an active subscription to customize bots",
+        });
+        setTimeout(() => navigate("/dashboard"), 2000);
+      }
+    } catch (error) {
+      console.error("Subscription check error:", error);
+      navigate("/dashboard");
+    } finally {
+      setCheckingSubscription(false);
+    }
+  };
 
   const fetchSettings = async () => {
     try {
@@ -114,6 +138,34 @@ export default function BotCustomize() {
   height="650"
   allow="microphone; camera"
 ></iframe>`;
+
+  if (checkingSubscription) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Checking subscription...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasSubscription) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="p-8 max-w-md text-center">
+          <Lock className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h2 className="text-2xl font-bold mb-2">Subscription Required</h2>
+          <p className="text-muted-foreground mb-4">
+            You need an active subscription to customize your bots
+          </p>
+          <Button onClick={() => navigate("/dashboard")}>
+            Return to Dashboard
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

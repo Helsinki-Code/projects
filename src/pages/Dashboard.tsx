@@ -163,7 +163,8 @@ export default function Dashboard() {
       const { data, error } = await supabase.functions.invoke("create-checkout");
       if (error) throw error;
       if (data?.url) {
-        window.open(data.url, "_blank");
+        // Use window.location.href for better mobile compatibility
+        window.location.href = data.url;
       }
     } catch (error: any) {
       toast({
@@ -181,7 +182,8 @@ export default function Dashboard() {
       const { data, error } = await supabase.functions.invoke("customer-portal");
       if (error) throw error;
       if (data?.url) {
-        window.open(data.url, "_blank");
+        // Use window.location.href for better mobile compatibility
+        window.location.href = data.url;
       }
     } catch (error: any) {
       toast({
