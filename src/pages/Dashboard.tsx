@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Bot, Plus, Settings, MessageSquare, FileText, LogOut, BarChart3, Palette, TestTube2, TrendingUp, Users, Zap } from "lucide-react";
+import { Bot, Plus, Settings, MessageSquare, FileText, LogOut, BarChart3, Palette, TestTube2, TrendingUp, Users, Zap, CheckCircle2 } from "lucide-react";
 import { User } from "@supabase/supabase-js";
 import { Badge } from "@/components/ui/badge";
 
@@ -14,6 +14,12 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<Record<string, any>>({});
   const [isAdmin, setIsAdmin] = useState(false);
+  const [subscription, setSubscription] = useState<{
+    subscribed: boolean;
+    maxBots: number;
+    subscription_end?: string;
+  }>({ subscribed: false, maxBots: 0 });
+  const [loadingSubscription, setLoadingSubscription] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -28,6 +34,7 @@ export default function Dashboard() {
       fetchChatbots();
       fetchOverallStats();
       checkAdminStatus(session.user.id);
+      checkSubscription();
     };
 
     const checkAdminStatus = async (userId: string) => {
@@ -48,6 +55,26 @@ export default function Dashboard() {
     });
 
     checkAuth();
+
+    // Check URL params for payment status
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentStatus = urlParams.get("payment");
+    if (paymentStatus === "success") {
+      toast({
+        title: "Payment successful!",
+        description: "Your subscription is now active",
+      });
+      // Refresh subscription after successful payment
+      setTimeout(() => checkSubscription(), 2000);
+      // Clear URL params
+      window.history.replaceState({}, "", "/dashboard");
+    } else if (paymentStatus === "cancelled") {
+      toast({
+        title: "Payment cancelled",
+        description: "Your subscription was not activated",
+      });
+      window.history.replaceState({}, "", "/dashboard");
+    }
 
     return () => {
       authListener.subscription.unsubscribe();
@@ -119,6 +146,71 @@ export default function Dashboard() {
     }
   };
 
+  const checkSubscription = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("check-subscription");
+      if (error) throw error;
+      setSubscription(data);
+    } catch (error) {
+      console.error("Error checking subscription:", error);
+    }
+  };
+
+  const handleSubscribe = async () => {
+    setLoadingSubscription(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-checkout");
+      if (error) throw error;
+      if (data?.url) {
+        window.open(data.url, "_blank");
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message,
+      });
+    } finally {
+      setLoadingSubscription(false);
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("customer-portal");
+      if (error) throw error;
+      if (data?.url) {
+        window.open(data.url, "_blank");
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message,
+      });
+    }
+  };
+
+  const handleCreateBot = () => {
+    if (!subscription.subscribed) {
+      toast({
+        variant: "destructive",
+        title: "Subscription Required",
+        description: "Please subscribe to create chatbots",
+      });
+      return;
+    }
+    if (chatbots.length >= subscription.maxBots) {
+      toast({
+        variant: "destructive",
+        title: "Bot Limit Reached",
+        description: `You can create up to ${subscription.maxBots} chatbots with your current plan`,
+      });
+      return;
+    }
+    navigate("/bot/new");
+  };
+
   return (
     <div className="min-h-screen bg-[var(--gradient-hero)]">
       {/* Header with glassmorphism */}
@@ -161,6 +253,48 @@ export default function Dashboard() {
 
       {/* Stats Overview */}
       <div className="container mx-auto px-4 py-8">
+        {/* Subscription Status Banner */}
+        {!subscription.subscribed && (
+          <Card className="p-6 mb-6 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 border-primary/30">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-bold mb-1">Subscribe to Create Chatbots</h3>
+                <p className="text-muted-foreground">£99/month - Create up to 5 professional AI chatbots</p>
+              </div>
+              <Button
+                onClick={handleSubscribe}
+                disabled={loadingSubscription}
+                className="bg-gradient-to-r from-primary to-accent hover:opacity-90 shadow-lg"
+              >
+                {loadingSubscription ? "Loading..." : "Subscribe Now"}
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        {subscription.subscribed && (
+          <Card className="p-6 mb-6 bg-gradient-to-r from-green-500/10 via-primary/10 to-green-500/10 border-green-500/30">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-bold mb-1 flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 text-green-500" />
+                  Active Subscription
+                </h3>
+                <p className="text-muted-foreground">
+                  {chatbots.length} / {subscription.maxBots} chatbots created
+                  {subscription.subscription_end && ` • Renews ${new Date(subscription.subscription_end).toLocaleDateString()}`}
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={handleManageSubscription}
+              >
+                Manage Subscription
+              </Button>
+            </div>
+          </Card>
+        )}
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <Card className="relative group overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -225,8 +359,9 @@ export default function Dashboard() {
           <Button
             variant="hero"
             size="lg"
-            onClick={() => navigate("/bot/new")}
+            onClick={handleCreateBot}
             className="shadow-[var(--shadow-glow)]"
+            disabled={!subscription.subscribed || chatbots.length >= subscription.maxBots}
           >
             <Plus className="w-5 h-5 mr-2" />
             Create New Bot
@@ -249,7 +384,7 @@ export default function Dashboard() {
             <p className="text-muted-foreground mb-6 max-w-md mx-auto">
               Get started by creating your first AI-powered chatbot. It only takes a few minutes!
             </p>
-            <Button variant="hero" size="lg" onClick={() => navigate("/bot/new")}>
+            <Button variant="hero" size="lg" onClick={handleCreateBot} disabled={!subscription.subscribed}>
               <Plus className="w-5 h-5 mr-2" />
               Create Your First Bot
             </Button>
