@@ -257,36 +257,61 @@ async function deepCrawl(
 
 function extractInternalLinks(html: string, currentUrl: string, baseDomain: string): string[] {
   const links: string[] = [];
-  const linkRegex = /<a[^>]+href=["']([^"']+)["']/gi;
-  let match;
+  const seenUrls = new Set<string>();
+  
+  // Match all possible href patterns (single quotes, double quotes, no quotes)
+  const linkPatterns = [
+    /<a[^>]+href=["']([^"']+)["']/gi,
+    /<a[^>]+href=([^\s>]+)/gi,
+  ];
 
-  while ((match = linkRegex.exec(html)) !== null) {
-    try {
-      const href = match[1];
-      
-      // Skip anchors, javascript, mailto, tel
-      if (href.startsWith('#') || href.startsWith('javascript:') || 
-          href.startsWith('mailto:') || href.startsWith('tel:')) {
-        continue;
-      }
-
-      // Convert relative URLs to absolute
-      const absoluteUrl = new URL(href, currentUrl).href;
-      const linkUrl = new URL(absoluteUrl);
-
-      // Only include links from the same domain
-      if (linkUrl.hostname === baseDomain) {
-        // Remove hash fragments
-        linkUrl.hash = '';
-        const cleanUrl = linkUrl.href;
+  for (const linkRegex of linkPatterns) {
+    let match;
+    while ((match = linkRegex.exec(html)) !== null) {
+      try {
+        let href = match[1].trim();
         
-        if (!links.includes(cleanUrl)) {
-          links.push(cleanUrl);
+        // Skip empty, anchors, javascript, mailto, tel, data URIs
+        if (!href || 
+            href.startsWith('#') || 
+            href.startsWith('javascript:') || 
+            href.startsWith('mailto:') || 
+            href.startsWith('tel:') ||
+            href.startsWith('data:')) {
+          continue;
         }
+        
+        // Remove quotes if present
+        href = href.replace(/["']/g, '');
+
+        // Convert relative URLs to absolute
+        const absoluteUrl = new URL(href, currentUrl).href;
+        const linkUrl = new URL(absoluteUrl);
+
+        // Only include links from the same domain (including subdomains)
+        const linkDomain = linkUrl.hostname;
+        const isSameDomain = linkDomain === baseDomain || linkDomain.endsWith('.' + baseDomain);
+        
+        if (isSameDomain) {
+          // Remove hash fragments and trailing slashes for consistency
+          linkUrl.hash = '';
+          let cleanUrl = linkUrl.href.replace(/\/$/, '');
+          
+          // Avoid duplicates
+          if (!seenUrls.has(cleanUrl)) {
+            seenUrls.add(cleanUrl);
+            links.push(cleanUrl);
+          }
+        }
+      } catch (e) {
+        // Invalid URL, skip silently
       }
-    } catch (e) {
-      // Invalid URL, skip
     }
+  }
+
+  console.log(`Found ${links.length} internal links on ${currentUrl}`);
+  if (links.length > 0) {
+    console.log(`First few links: ${links.slice(0, 5).join(', ')}`);
   }
 
   return links;
@@ -303,139 +328,89 @@ function extractTitle(html: string): string {
 }
 
 function extractTextFromHTML(html: string, url: string): string {
-  // Remove script, style, nav, footer, header tags
-  let text = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
-  text = text.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
-  text = text.replace(/<noscript[^>]*>[\s\S]*?<\/noscript>/gi, '');
-  text = text.replace(/<nav[^>]*>[\s\S]*?<\/nav>/gi, '');
-  text = text.replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, '');
-  text = text.replace(/<header[^>]*class=["'][^"']*nav[^"']*["'][^>]*>[\s\S]*?<\/header>/gi, '');
+  console.log(`Extracting text from ${url}, HTML length: ${html.length}`);
+  
+  // AGGRESSIVE cleaning - remove all noise
+  let cleanHtml = html;
+  
+  // Remove scripts, styles, and other non-content tags
+  cleanHtml = cleanHtml.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
+  cleanHtml = cleanHtml.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
+  cleanHtml = cleanHtml.replace(/<noscript[^>]*>[\s\S]*?<\/noscript>/gi, '');
+  cleanHtml = cleanHtml.replace(/<svg[^>]*>[\s\S]*?<\/svg>/gi, '');
+  cleanHtml = cleanHtml.replace(/<!--[\s\S]*?-->/g, '');
   
   let content = '';
   
   // Extract title
   const title = extractTitle(html);
-  content += `# ${title}\n\n`;
+  content += `# ${title}\n\nURL: ${url}\n\n`;
   
-  // Extract meta description
+  // Extract meta tags
   const metaDescMatch = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i);
   if (metaDescMatch) {
-    content += `${metaDescMatch[1]}\n\n`;
+    content += `Description: ${metaDescMatch[1]}\n\n`;
   }
   
-  // Extract keywords
-  const keywordsMatch = html.match(/<meta[^>]*name=["']keywords["'][^>]*content=["']([^"']+)["']/i);
-  if (keywordsMatch) {
-    content += `Keywords: ${keywordsMatch[1]}\n\n`;
-  }
-  
-  // Look for main content containers
-  const mainContentMatch = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i) ||
-                          html.match(/<article[^>]*>([\s\S]*?)<\/article>/i) ||
-                          html.match(/<div[^>]*id=["']content["'][^>]*>([\s\S]*?)<\/div>/i) ||
-                          html.match(/<div[^>]*class=["'][^"']*main-content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
-                          html.match(/<div[^>]*class=["'][^"']*content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
-                          html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  
-  if (mainContentMatch) {
-    let mainText = mainContentMatch[1];
+  // SIMPLE BUT EFFECTIVE: Extract ALL visible text from body
+  const bodyMatch = cleanHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  if (bodyMatch) {
+    let bodyContent = bodyMatch[1];
     
-    // Extract all headings with hierarchy
-    const headings = mainText.match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi) || [];
-    const paragraphs = mainText.match(/<p[^>]*>[\s\S]*?<\/p>/gi) || [];
-    const lists = mainText.match(/<[ou]l[^>]*>[\s\S]*?<\/[ou]l>/gi) || [];
-    const tables = mainText.match(/<table[^>]*>[\s\S]*?<\/table>/gi) || [];
-    const divs = mainText.match(/<div[^>]*class=["'][^"']*section[^"']*["'][^>]*>[\s\S]*?<\/div>/gi) || [];
+    // Remove navigation, headers, footers (but don't be too aggressive)
+    bodyContent = bodyContent.replace(/<nav[^>]*>[\s\S]*?<\/nav>/gi, '');
+    bodyContent = bodyContent.replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, '');
     
-    // Process headings
-    headings.forEach(heading => {
-      const level = heading.match(/<h([1-6])/i)?.[1] || '1';
-      const textContent = heading.replace(/<[^>]+>/g, '').trim();
-      if (textContent) {
-        const prefix = '#'.repeat(parseInt(level));
-        content += `\n${prefix} ${textContent}\n\n`;
-      }
-    });
+    // Extract ALL text by removing HTML tags
+    let allText = bodyContent.replace(/<[^>]+>/g, ' ');
     
-    // Process paragraphs
-    paragraphs.forEach(para => {
-      const textContent = para.replace(/<[^>]+>/g, '').trim();
-      if (textContent && textContent.length > 15) {
-        content += `${textContent}\n\n`;
-      }
-    });
+    // Decode HTML entities
+    allText = allText
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&#x27;/g, "'")
+      .replace(/&mdash;/g, '—')
+      .replace(/&ndash;/g, '–')
+      .replace(/&hellip;/g, '...')
+      .replace(/&lsquo;/g, "'")
+      .replace(/&rsquo;/g, "'")
+      .replace(/&ldquo;/g, '"')
+      .replace(/&rdquo;/g, '"');
     
-    // Process lists
-    lists.forEach(list => {
-      const listItems = list.match(/<li[^>]*>[\s\S]*?<\/li>/gi) || [];
-      listItems.forEach(item => {
-        const textContent = item.replace(/<[^>]+>/g, '').trim();
-        if (textContent) content += `• ${textContent}\n`;
-      });
-      content += '\n';
-    });
+    // Clean up whitespace but preserve some structure
+    allText = allText
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .replace(/\t/g, ' ')
+      .replace(/ {2,}/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0)
+      .join('\n');
     
-    // Process tables
-    tables.forEach(table => {
-      content += '\n[TABLE DATA]\n';
-      const rows = table.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) || [];
-      rows.forEach(row => {
-        const cells = row.match(/<t[hd][^>]*>[\s\S]*?<\/t[hd]>/gi) || [];
-        const rowData = cells.map(cell => cell.replace(/<[^>]+>/g, '').trim()).join(' | ');
-        if (rowData) content += `${rowData}\n`;
-      });
-      content += '\n';
-    });
-    
-    // Process divs with sections
-    divs.forEach(div => {
-      const textContent = div.replace(/<[^>]+>/g, ' ').trim();
-      if (textContent && textContent.length > 30) {
-        content += `${textContent}\n\n`;
-      }
-    });
-    
-    // Fallback: extract all remaining text
-    const remainingText = mainText
-      .replace(/<[^>]+>/g, ' ')
+    content += allText;
+  } else {
+    // Ultimate fallback - just strip all tags from entire HTML
+    let allText = cleanHtml.replace(/<[^>]+>/g, ' ');
+    allText = allText
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
       .replace(/\s+/g, ' ')
       .trim();
-    
-    if (remainingText.length > 100 && !content.includes(remainingText.substring(0, 50))) {
-      content += remainingText + '\n\n';
-    }
-  } else {
-    // Complete fallback
-    content += text.replace(/<[^>]+>/g, ' ');
+    content += allText;
   }
   
-  // Clean up HTML entities and whitespace
-  content = content
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&mdash;/g, '—')
-    .replace(/&ndash;/g, '–')
-    .replace(/&hellip;/g, '...')
-    .replace(/\s+/g, ' ')
-    .replace(/ \n/g, '\n')
-    .replace(/\n\s*\n\s*\n+/g, '\n\n')
-    .trim();
+  const finalLength = content.length;
+  console.log(`Extracted ${finalLength} characters from ${url}`);
   
-  // Remove duplicate consecutive lines
-  const lines = content.split('\n');
-  const uniqueLines: string[] = [];
-  let prevLine = '';
-  
-  for (const line of lines) {
-    if (line.trim() !== prevLine.trim() || line.trim() === '') {
-      uniqueLines.push(line);
-      prevLine = line;
-    }
+  if (finalLength < 100) {
+    console.warn(`WARNING: Only extracted ${finalLength} characters from ${url} - this might be an error!`);
   }
   
-  return uniqueLines.join('\n');
+  return content.trim();
 }
