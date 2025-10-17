@@ -12,6 +12,7 @@ import {
   Sparkles, TrendingUp, Database, Zap, RefreshCw, Calendar,
   CheckCircle2, AlertCircle, Loader2, Link2, FileCode
 } from "lucide-react";
+import logo from "@/assets/amrobot-logo.png";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import CrawlerLoader from "@/components/CrawlerLoader";
@@ -245,6 +246,7 @@ export default function BotKnowledge() {
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
+              <img src={logo} alt="AmroBot Logo" className="w-10 h-10" />
               <Button 
                 variant="ghost" 
                 onClick={() => navigate("/dashboard")}

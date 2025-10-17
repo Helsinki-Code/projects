@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Bot } from "lucide-react";
+import logo from "@/assets/amrobot-logo.png";
 import {
   Select,
   SelectContent,
@@ -114,7 +115,8 @@ export default function BotCreate() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
-        <div className="container mx-auto px-4 py-4">
+        <div className="container mx-auto px-4 py-4 flex items-center gap-4">
+          <img src={logo} alt="AmroBot Logo" className="w-8 h-8" />
           <Button variant="ghost" onClick={() => navigate("/dashboard")}>
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Dashboard

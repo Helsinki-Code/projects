@@ -8,6 +8,7 @@ import {
   ArrowLeft, MessageSquare, Eye, TrendingUp, Users, Clock, 
   ThumbsUp, Zap, Activity, BarChart3, TrendingDown, Sparkles
 } from "lucide-react";
+import logo from "@/assets/amrobot-logo.png";
 import { Badge } from "@/components/ui/badge";
 import { 
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
@@ -253,10 +254,13 @@ export default function BotAnalytics() {
     <div className="min-h-screen bg-[var(--gradient-hero)]">
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-xl sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Button variant="ghost" onClick={() => navigate("/dashboard")} className="backdrop-blur-sm">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
+          <div className="flex items-center gap-4">
+            <img src={logo} alt="AmroBot Logo" className="w-10 h-10" />
+            <Button variant="ghost" onClick={() => navigate("/dashboard")} className="backdrop-blur-sm">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
+          </div>
           <h1 className="text-xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
             Real-Time Analytics Dashboard
           </h1>

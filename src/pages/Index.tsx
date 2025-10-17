@@ -5,6 +5,7 @@ import { Navigation } from "@/components/Navigation";
 import { Hero } from "@/components/Hero";
 import { Features } from "@/components/Features";
 import { CTA } from "@/components/CTA";
+import logo from "@/assets/amrobot-logo.png";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -47,7 +48,10 @@ const Index = () => {
         <div className="container mx-auto">
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div>
-              <h3 className="font-bold mb-4">AmroBot</h3>
+              <div className="flex items-center gap-2 mb-4">
+                <img src={logo} alt="AmroBot Logo" className="w-10 h-10" />
+                <h3 className="font-bold text-xl">AmroBot</h3>
+              </div>
               <p className="text-sm text-muted-foreground">
                 By Agentic AI Ltd<br />
                 Tunbridge Wells, Kent, UK

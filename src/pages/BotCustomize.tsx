@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Palette, Eye, Bot } from "lucide-react";
+import logo from "@/assets/amrobot-logo.png";
 import {
   Select,
   SelectContent,
@@ -118,10 +119,13 @@ export default function BotCustomize() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Button variant="ghost" onClick={() => navigate("/dashboard")}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
+          <div className="flex items-center gap-4">
+            <img src={logo} alt="AmroBot Logo" className="w-8 h-8" />
+            <Button variant="ghost" onClick={() => navigate("/dashboard")}>
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
+          </div>
           <h1 className="text-xl font-semibold">Customize Appearance</h1>
           <div className="w-24" />
         </div>
