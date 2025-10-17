@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Palette, Eye } from "lucide-react";
+import { ArrowLeft, Palette, Eye, Bot } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -241,53 +241,82 @@ export default function BotCustomize() {
           </Card>
 
           {/* Embed Code Panel */}
-          <Card className="p-6 space-y-6">
-            <div>
-              <h2 className="text-xl font-semibold mb-4">Embed on Your Website</h2>
-              <p className="text-muted-foreground mb-4">
-                Copy and paste this code into your website's HTML, just before the closing {`</body>`} tag:
-              </p>
-              
-              <div className="relative">
-                <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-xs">
-                  <code>{embedCode}</code>
-                </pre>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="absolute top-2 right-2"
-                  onClick={() => {
-                    navigator.clipboard.writeText(embedCode);
-                    toast({ title: "Copied to clipboard!" });
-                  }}
-                >
-                  Copy Code
-                </Button>
+          <div className="space-y-6">
+            <Card className="p-6">
+              <div>
+                <h2 className="text-xl font-semibold mb-4">Live Preview</h2>
+                <div className="relative border-2 border-dashed border-border rounded-lg p-8 bg-muted/30 min-h-[400px]">
+                  <div
+                    className={`absolute ${
+                      position === "bottom-right" ? "bottom-4 right-4" :
+                      position === "bottom-left" ? "bottom-4 left-4" :
+                      position === "top-right" ? "top-4 right-4" :
+                      "top-4 left-4"
+                    }`}
+                  >
+                    <Button
+                      size="lg"
+                      className="w-16 h-16 rounded-full shadow-lg cursor-default"
+                      style={{ backgroundColor: themeColor }}
+                    >
+                      <Bot className="w-8 h-8 text-white" />
+                    </Button>
+                  </div>
+                  <p className="text-center text-muted-foreground">
+                    Preview of widget position
+                  </p>
+                </div>
               </div>
-            </div>
+            </Card>
 
-            <div className="border-t pt-6">
-              <h3 className="font-semibold mb-2">Quick Start Guide</h3>
-              <ol className="space-y-2 text-sm text-muted-foreground">
-                <li>1. Copy the embed code above</li>
-                <li>2. Open your website's HTML file</li>
-                <li>3. Paste the code before the closing {`</body>`} tag</li>
-                <li>4. Save and refresh your website</li>
-                <li>5. Your chatbot will appear on your site!</li>
-              </ol>
-            </div>
+            <Card className="p-6">
+              <div>
+                <h2 className="text-xl font-semibold mb-4">Embed on Your Website</h2>
+                <p className="text-muted-foreground mb-4">
+                  Copy and paste this code into your website's HTML, just before the closing {`</body>`} tag:
+                </p>
+                
+                <div className="relative">
+                  <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-xs">
+                    <code>{embedCode}</code>
+                  </pre>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="absolute top-2 right-2"
+                    onClick={() => {
+                      navigator.clipboard.writeText(embedCode);
+                      toast({ title: "Copied to clipboard!" });
+                    }}
+                  >
+                    Copy Code
+                  </Button>
+                </div>
+              </div>
 
-            <div className="border-t pt-6">
-              <h3 className="font-semibold mb-2">Features Included</h3>
-              <ul className="space-y-1 text-sm text-muted-foreground">
-                <li>✓ Real-time AI responses</li>
-                <li>✓ Customizable appearance</li>
-                <li>✓ Mobile responsive</li>
-                <li>✓ Conversation tracking</li>
-                <li>✓ Analytics integration</li>
-              </ul>
-            </div>
-          </Card>
+              <div className="border-t pt-6 mt-6">
+                <h3 className="font-semibold mb-2">Quick Start Guide</h3>
+                <ol className="space-y-2 text-sm text-muted-foreground">
+                  <li>1. Copy the embed code above</li>
+                  <li>2. Open your website's HTML file</li>
+                  <li>3. Paste the code before the closing {`</body>`} tag</li>
+                  <li>4. Save and refresh your website</li>
+                  <li>5. Your chatbot will appear on your site!</li>
+                </ol>
+              </div>
+
+              <div className="border-t pt-6 mt-6">
+                <h3 className="font-semibold mb-2">Features Included</h3>
+                <ul className="space-y-1 text-sm text-muted-foreground">
+                  <li>✓ Real-time AI responses</li>
+                  <li>✓ Customizable appearance</li>
+                  <li>✓ Mobile responsive</li>
+                  <li>✓ Conversation tracking</li>
+                  <li>✓ Analytics integration</li>
+                </ul>
+              </div>
+            </Card>
+          </div>
         </div>
       </main>
     </div>

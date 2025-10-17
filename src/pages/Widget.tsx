@@ -65,11 +65,19 @@ export default function Widget() {
 
   const trackEvent = async (eventType: string, metadata = {}) => {
     try {
-      await supabase.from("analytics_events").insert({
-        chatbot_id: id,
-        event_type: eventType,
-        session_id: sessionId,
-        metadata,
+      const TRACK_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/track-event`;
+      
+      await fetch(TRACK_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          chatbotId: id,
+          eventType,
+          sessionId,
+          metadata,
+        }),
       });
     } catch (error) {
       console.error("Error tracking event:", error);
