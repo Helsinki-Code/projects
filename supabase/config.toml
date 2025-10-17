@@ -1,1 +1,7 @@
 project_id = "xlxhrkqfjnckjnquktyv"
+
+[functions.track-event]
+verify_jwt = false
+
+[functions.crawl-website]
+verify_jwt = false

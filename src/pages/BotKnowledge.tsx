@@ -68,6 +68,7 @@ export default function BotKnowledge() {
       let filePath = null;
       let uploadedFileName = null;
       let content = textContent;
+      let status = "completed";
 
       // Handle file upload
       if (sourceType === "document" && file) {
@@ -88,18 +89,71 @@ export default function BotKnowledge() {
         content = `Document: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
       }
 
-      const { error } = await supabase.from("knowledge_sources").insert({
-        chatbot_id: id,
-        source_type: sourceType,
-        source_url: sourceType === "website" ? sourceUrl : null,
-        file_name: uploadedFileName,
-        file_path: filePath,
-        content: content,
-        status: "completed",
-      });
+      // Handle website crawling
+      if (sourceType === "website") {
+        status = "pending";
+        content = "Crawling website...";
+      }
+
+      const { data: newSource, error } = await supabase
+        .from("knowledge_sources")
+        .insert({
+          chatbot_id: id,
+          source_type: sourceType,
+          source_url: sourceType === "website" ? sourceUrl : null,
+          file_name: uploadedFileName,
+          file_path: filePath,
+          content: content,
+          status: status,
+        })
+        .select()
+        .single();
 
       if (error) throw error;
-      toast({ title: "Source added successfully!" });
+
+      // Trigger website crawling if it's a website source
+      if (sourceType === "website" && newSource) {
+        toast({ 
+          title: "Crawling website...", 
+          description: "This may take a few moments"
+        });
+        
+        // Call crawl-website edge function
+        const CRAWL_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/crawl-website`;
+        
+        fetch(CRAWL_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            url: sourceUrl,
+            sourceId: newSource.id,
+          }),
+        }).then(async (response) => {
+          if (response.ok) {
+            toast({ title: "Website crawled successfully!" });
+            fetchSources();
+          } else {
+            const error = await response.json();
+            toast({
+              variant: "destructive",
+              title: "Crawling failed",
+              description: error.error || "Failed to crawl website",
+            });
+          }
+        }).catch((err) => {
+          console.error("Crawl error:", err);
+          toast({
+            variant: "destructive",
+            title: "Crawling failed",
+            description: "Network error while crawling",
+          });
+        });
+      } else {
+        toast({ title: "Source added successfully!" });
+      }
+
       setDialogOpen(false);
       setSourceUrl("");
       setTextContent("");

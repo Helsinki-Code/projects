@@ -9,6 +9,7 @@ import { Bot, Send, User, X, Minimize2 } from "lucide-react";
 type Message = {
   role: "user" | "assistant";
   content: string;
+  timestamp?: Date;
 };
 
 export default function Widget() {
@@ -20,6 +21,7 @@ export default function Widget() {
   const [settings, setSettings] = useState<any>(null);
   const [conversationId, setConversationId] = useState<string>("");
   const [sessionId] = useState(() => `session_${Date.now()}_${Math.random()}`);
+  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -29,13 +31,19 @@ export default function Widget() {
 
   useEffect(() => {
     if (isOpen && messages.length === 0 && settings?.welcome_message) {
-      setMessages([{ role: "assistant", content: settings.welcome_message }]);
+      setTimeout(() => {
+        setMessages([{ 
+          role: "assistant", 
+          content: settings.welcome_message,
+          timestamp: new Date()
+        }]);
+      }, 300);
     }
   }, [isOpen, settings]);
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, isTyping]);
 
   const fetchSettings = async () => {
     try {
@@ -102,10 +110,15 @@ export default function Widget() {
     e.preventDefault();
     if (!input.trim() || loading) return;
 
-    const userMessage: Message = { role: "user", content: input };
+    const userMessage: Message = { 
+      role: "user", 
+      content: input,
+      timestamp: new Date()
+    };
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setLoading(true);
+    setIsTyping(true);
 
     trackEvent("message_sent", { message_length: input.length });
 
@@ -181,7 +194,11 @@ export default function Widget() {
               i === prev.length - 1 ? { ...m, content: assistantContent } : m
             );
           }
-          return [...prev, { role: "assistant", content: assistantContent }];
+          return [...prev, { 
+            role: "assistant", 
+            content: assistantContent,
+            timestamp: new Date()
+          }];
         });
       };
 
@@ -208,7 +225,10 @@ export default function Widget() {
           try {
             const parsed = JSON.parse(jsonStr);
             const content = parsed.choices?.[0]?.delta?.content;
-            if (content) upsertAssistant(content);
+            if (content) {
+              setIsTyping(false);
+              upsertAssistant(content);
+            }
           } catch {
             textBuffer = line + "\n" + textBuffer;
             break;
@@ -233,10 +253,12 @@ export default function Widget() {
         {
           role: "assistant",
           content: "Sorry, I encountered an error. Please try again.",
+          timestamp: new Date()
         },
       ]);
     } finally {
       setLoading(false);
+      setIsTyping(false);
     }
   };
 
@@ -250,42 +272,54 @@ export default function Widget() {
   };
 
   return (
-    <div className={`fixed ${positionClasses[settings.position as keyof typeof positionClasses]} z-50`}>
+    <div className={`fixed ${positionClasses[settings.position as keyof typeof positionClasses]} z-[9999]`}>
       {!isOpen ? (
         <Button
           onClick={handleOpen}
           size="lg"
-          className="w-16 h-16 rounded-full shadow-lg"
-          style={{ backgroundColor: settings.theme_color }}
+          className="w-16 h-16 rounded-full shadow-2xl transition-all duration-300 hover:scale-110 animate-pulse hover:animate-none"
+          style={{ 
+            backgroundColor: settings.theme_color,
+            boxShadow: `0 8px 32px ${settings.theme_color}40`
+          }}
         >
           <Bot className="w-8 h-8 text-white" />
         </Button>
       ) : (
-        <Card className="w-96 h-[600px] flex flex-col shadow-2xl">
-          {/* Header */}
+        <Card className="w-[400px] h-[650px] flex flex-col shadow-2xl backdrop-blur-xl bg-background/95 border-border/50 animate-in slide-in-from-bottom-8 duration-300">
+          {/* Header with glassmorphism */}
           <div
-            className="p-4 flex items-center justify-between text-white rounded-t-lg"
-            style={{ backgroundColor: settings.theme_color }}
+            className="p-4 flex items-center justify-between text-white rounded-t-xl relative overflow-hidden"
+            style={{ 
+              background: `linear-gradient(135deg, ${settings.theme_color} 0%, ${settings.theme_color}dd 100%)`,
+            }}
           >
-            <div className="flex items-center gap-2">
+            <div className="absolute inset-0 bg-white/10 backdrop-blur-sm"></div>
+            <div className="flex items-center gap-3 relative z-10">
               {settings.avatar_url ? (
                 <img
                   src={settings.avatar_url}
                   alt="Bot"
-                  className="w-10 h-10 rounded-full"
+                  className="w-12 h-12 rounded-full border-2 border-white/30 shadow-lg"
                 />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                  <Bot className="w-6 h-6" />
+                <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center border-2 border-white/30 shadow-lg">
+                  <Bot className="w-7 h-7" />
                 </div>
               )}
-              <span className="font-semibold">{settings.bot_name_display}</span>
+              <div>
+                <span className="font-semibold text-lg">{settings.bot_name_display}</span>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse shadow-lg shadow-green-400/50"></div>
+                  <span className="text-xs text-white/90">Online</span>
+                </div>
+              </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-1 relative z-10">
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-white hover:bg-white/20"
+                className="text-white hover:bg-white/20 transition-all duration-200"
                 onClick={handleClose}
               >
                 <Minimize2 className="w-4 h-4" />
@@ -293,7 +327,7 @@ export default function Widget() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-white hover:bg-white/20"
+                className="text-white hover:bg-white/20 transition-all duration-200"
                 onClick={handleClose}
               >
                 <X className="w-4 h-4" />
@@ -301,76 +335,114 @@ export default function Widget() {
             </div>
           </div>
 
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+          {/* Messages with custom scrollbar */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gradient-to-b from-muted/30 to-background scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
-                className={`flex gap-2 ${
+                className={`flex gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300 ${
                   msg.role === "user" ? "justify-end" : "justify-start"
                 }`}
+                style={{ animationDelay: `${idx * 50}ms` }}
               >
                 {msg.role === "assistant" && (
                   <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: settings.theme_color }}
+                    className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg"
+                    style={{ 
+                      background: `linear-gradient(135deg, ${settings.theme_color} 0%, ${settings.theme_color}dd 100%)`
+                    }}
                   >
                     <Bot className="w-5 h-5 text-white" />
                   </div>
                 )}
-                <div
-                  className={`max-w-[75%] rounded-2xl px-4 py-2 ${
-                    msg.role === "user"
-                      ? "text-white"
-                      : "bg-white text-gray-800"
-                  }`}
-                  style={
-                    msg.role === "user"
-                      ? { backgroundColor: settings.theme_color }
-                      : {}
-                  }
-                >
-                  <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
+                <div className="flex flex-col gap-1 max-w-[75%]">
+                  <div
+                    className={`rounded-2xl px-4 py-3 shadow-md transition-all duration-200 hover:shadow-lg ${
+                      msg.role === "user"
+                        ? "text-white backdrop-blur-sm"
+                        : "bg-card text-card-foreground border border-border/50"
+                    }`}
+                    style={
+                      msg.role === "user"
+                        ? { 
+                            background: `linear-gradient(135deg, ${settings.theme_color} 0%, ${settings.theme_color}dd 100%)`
+                          }
+                        : {}
+                    }
+                  >
+                    <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">{msg.content}</p>
+                  </div>
+                  {msg.timestamp && (
+                    <span className={`text-xs text-muted-foreground px-2 ${msg.role === "user" ? "text-right" : "text-left"}`}>
+                      {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  )}
                 </div>
                 {msg.role === "user" && (
-                  <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center flex-shrink-0">
-                    <User className="w-5 h-5 text-gray-600" />
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center flex-shrink-0 shadow-lg">
+                    <User className="w-5 h-5 text-primary-foreground" />
                   </div>
                 )}
               </div>
             ))}
+            
+            {/* Typing indicator */}
+            {isTyping && (
+              <div className="flex gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg"
+                  style={{ 
+                    background: `linear-gradient(135deg, ${settings.theme_color} 0%, ${settings.theme_color}dd 100%)`
+                  }}
+                >
+                  <Bot className="w-5 h-5 text-white" />
+                </div>
+                <div className="bg-card text-card-foreground rounded-2xl px-4 py-3 shadow-md border border-border/50">
+                  <div className="flex gap-1">
+                    <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: "0ms" }}></div>
+                    <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: "150ms" }}></div>
+                    <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: "300ms" }}></div>
+                  </div>
+                </div>
+              </div>
+            )}
+            
             <div ref={messagesEndRef} />
           </div>
 
           {/* Branding */}
           {settings.show_branding && (
-            <div className="px-4 py-2 text-center border-t bg-white">
+            <div className="px-4 py-2 text-center border-t border-border/50 bg-card/50 backdrop-blur-sm">
               <a
                 href={window.location.origin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs text-gray-500 hover:text-gray-700"
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors duration-200"
               >
-                built using <span className="font-semibold text-blue-600">AmroBOT</span>
+                powered by <span className="font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">AmroBOT</span>
               </a>
             </div>
           )}
 
-          {/* Input */}
-          <form onSubmit={sendMessage} className="border-t p-4 bg-white rounded-b-lg">
+          {/* Input with modern styling */}
+          <form onSubmit={sendMessage} className="border-t border-border/50 p-4 bg-card/50 backdrop-blur-sm rounded-b-xl">
             <div className="flex gap-2">
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={settings.placeholder_text}
                 disabled={loading}
-                className="flex-1"
+                className="flex-1 bg-background border-border/50 focus:border-primary transition-all duration-200 rounded-xl"
               />
               <Button
                 type="submit"
                 size="icon"
                 disabled={loading || !input.trim()}
-                style={{ backgroundColor: settings.theme_color }}
+                className="rounded-xl transition-all duration-200 hover:scale-105 shadow-lg disabled:opacity-50"
+                style={{ 
+                  backgroundColor: settings.theme_color,
+                  boxShadow: input.trim() ? `0 4px 16px ${settings.theme_color}40` : 'none'
+                }}
               >
                 <Send className="w-4 h-4 text-white" />
               </Button>
