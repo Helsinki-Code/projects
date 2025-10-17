@@ -39,15 +39,40 @@ serve(async (req) => {
     // Get knowledge sources for context
     const { data: knowledgeSources } = await supabase
       .from('knowledge_sources')
-      .select('content, source_type, source_url')
+      .select('content, source_type, source_url, metadata')
       .eq('chatbot_id', chatbotId)
       .eq('status', 'completed');
 
     let contextInfo = '';
     if (knowledgeSources && knowledgeSources.length > 0) {
-      contextInfo = '\n\nKnowledge Base:\n' + knowledgeSources
-        .map(ks => `[${ks.source_type}] ${ks.content?.substring(0, 500)}...`)
-        .join('\n');
+      contextInfo = '\n\n=== KNOWLEDGE BASE ===\n\n';
+      contextInfo += 'You have access to the following information sources. Use them to provide accurate, detailed answers:\n\n';
+      
+      for (const ks of knowledgeSources) {
+        if (ks.content) {
+          const sourceType = ks.source_type.toUpperCase();
+          const sourceUrl = ks.source_url || 'Internal';
+          const title = ks.metadata?.title || 'Untitled';
+          const wordCount = ks.metadata?.word_count || 0;
+          
+          contextInfo += `--- SOURCE: ${sourceType} ---\n`;
+          contextInfo += `Title: ${title}\n`;
+          contextInfo += `URL: ${sourceUrl}\n`;
+          contextInfo += `Words: ${wordCount}\n\n`;
+          
+          // Include FULL content, not just 500 chars
+          contextInfo += `${ks.content}\n\n`;
+          contextInfo += `--- END OF SOURCE ---\n\n`;
+        }
+      }
+      
+      contextInfo += '\n=== END OF KNOWLEDGE BASE ===\n\n';
+      contextInfo += 'IMPORTANT INSTRUCTIONS:\n';
+      contextInfo += '- Always cite the source when using information from the knowledge base\n';
+      contextInfo += '- If the user asks something covered in the knowledge base, provide detailed information from it\n';
+      contextInfo += '- If information is not in the knowledge base, clearly state that\n';
+      contextInfo += '- Use specific details, numbers, and facts from the knowledge base when relevant\n';
+      contextInfo += '- Organize information logically and comprehensively\n\n';
     }
 
     const systemPrompt = chatbot.system_prompt + contextInfo;

@@ -148,6 +148,11 @@ serve(async (req) => {
   }
 });
 
+interface UrlDepthPair {
+  url: string;
+  depth: number;
+}
+
 async function deepCrawl(
   startUrl: string, 
   supabase: any, 
@@ -155,18 +160,20 @@ async function deepCrawl(
   initialStats: CrawlStats
 ): Promise<{ content: string, stats: CrawlStats, title: string }> {
   const visited = new Set<string>();
-  const toVisit: string[] = [startUrl];
+  const toVisit: UrlDepthPair[] = [{ url: startUrl, depth: 0 }];
   const baseUrl = new URL(startUrl);
   const baseDomain = baseUrl.hostname;
   
-  let allContent = '';
+  const contentMap = new Map<string, string>();
   let mainTitle = '';
   const stats = { ...initialStats };
-  const maxPages = 50; // Limit to prevent excessive crawling
-  const maxDepth = 3;
+  const maxPages = 200; // Professional crawling limit
+  const maxDepth = 5; // Deeper crawling
 
   while (toVisit.length > 0 && visited.size < maxPages) {
-    const currentUrl = toVisit.shift()!;
+    const current = toVisit.shift()!;
+    const currentUrl = current.url;
+    const currentDepth = current.depth;
     
     if (visited.has(currentUrl)) continue;
     visited.add(currentUrl);
@@ -182,13 +189,16 @@ async function deepCrawl(
         .update({ crawl_stats: stats })
         .eq('id', sourceId);
 
-      console.log(`Crawling page ${visited.size}/${maxPages}: ${currentUrl}`);
+      console.log(`Crawling page ${visited.size}/${maxPages} (depth ${currentDepth}/${maxDepth}): ${currentUrl}`);
 
       const response = await fetch(currentUrl, {
         headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; AmroBOT/1.0; +https://amrobot.com)',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Connection': 'keep-alive',
         },
-        signal: AbortSignal.timeout(10000) // 10 second timeout
+        signal: AbortSignal.timeout(15000) // 15 second timeout
       });
 
       if (!response.ok) {
@@ -203,31 +213,39 @@ async function deepCrawl(
         mainTitle = extractTitle(html);
       }
 
-      // Extract and accumulate content
+      // Extract and accumulate content with deduplication
       const pageContent = extractTextFromHTML(html, currentUrl);
-      allContent += `\n\n=== ${currentUrl} ===\n\n${pageContent}`;
-      stats.characters_extracted = allContent.length;
+      if (pageContent.length > 100) { // Only store substantial content
+        contentMap.set(currentUrl, pageContent);
+        stats.characters_extracted += pageContent.length;
+      }
 
       // Extract links for further crawling (only if depth < maxDepth)
-      if (visited.size < maxDepth) {
+      if (currentDepth < maxDepth) {
         const links = extractInternalLinks(html, currentUrl, baseDomain);
         stats.links_found += links.length;
         
         for (const link of links) {
-          if (!visited.has(link) && !toVisit.includes(link)) {
-            toVisit.push(link);
+          if (!visited.has(link) && !toVisit.some(item => item.url === link)) {
+            toVisit.push({ url: link, depth: currentDepth + 1 });
           }
         }
       }
 
       // Small delay to be respectful
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise(resolve => setTimeout(resolve, 100));
 
     } catch (error) {
       const errorMsg = `Error crawling ${currentUrl}: ${error instanceof Error ? error.message : 'Unknown error'}`;
       console.error(errorMsg);
       stats.errors.push(errorMsg);
     }
+  }
+
+  // Combine all content
+  let allContent = '';
+  for (const [url, content] of contentMap.entries()) {
+    allContent += `\n\n=== PAGE: ${url} ===\n\n${content}`;
   }
 
   return {
@@ -285,62 +303,113 @@ function extractTitle(html: string): string {
 }
 
 function extractTextFromHTML(html: string, url: string): string {
-  // Remove script and style tags
+  // Remove script, style, nav, footer, header tags
   let text = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '');
   text = text.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
   text = text.replace(/<noscript[^>]*>[\s\S]*?<\/noscript>/gi, '');
+  text = text.replace(/<nav[^>]*>[\s\S]*?<\/nav>/gi, '');
+  text = text.replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, '');
+  text = text.replace(/<header[^>]*class=["'][^"']*nav[^"']*["'][^>]*>[\s\S]*?<\/header>/gi, '');
   
-  // Extract meta description
-  const metaDescMatch = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i);
   let content = '';
-  
-  if (metaDescMatch) {
-    content += `Description: ${metaDescMatch[1]}\n\n`;
-  }
   
   // Extract title
   const title = extractTitle(html);
-  content += `Title: ${title}\n\n`;
-  content += `Source: ${url}\n\n`;
+  content += `# ${title}\n\n`;
   
-  // Extract main content
-  // Look for common content containers
+  // Extract meta description
+  const metaDescMatch = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i);
+  if (metaDescMatch) {
+    content += `${metaDescMatch[1]}\n\n`;
+  }
+  
+  // Extract keywords
+  const keywordsMatch = html.match(/<meta[^>]*name=["']keywords["'][^>]*content=["']([^"']+)["']/i);
+  if (keywordsMatch) {
+    content += `Keywords: ${keywordsMatch[1]}\n\n`;
+  }
+  
+  // Look for main content containers
   const mainContentMatch = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i) ||
                           html.match(/<article[^>]*>([\s\S]*?)<\/article>/i) ||
+                          html.match(/<div[^>]*id=["']content["'][^>]*>([\s\S]*?)<\/div>/i) ||
+                          html.match(/<div[^>]*class=["'][^"']*main-content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
                           html.match(/<div[^>]*class=["'][^"']*content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
                           html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
   
   if (mainContentMatch) {
     let mainText = mainContentMatch[1];
     
-    // Extract headings (h1-h6) with their content
+    // Extract all headings with hierarchy
     const headings = mainText.match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi) || [];
+    const paragraphs = mainText.match(/<p[^>]*>[\s\S]*?<\/p>/gi) || [];
+    const lists = mainText.match(/<[ou]l[^>]*>[\s\S]*?<\/[ou]l>/gi) || [];
+    const tables = mainText.match(/<table[^>]*>[\s\S]*?<\/table>/gi) || [];
+    const divs = mainText.match(/<div[^>]*class=["'][^"']*section[^"']*["'][^>]*>[\s\S]*?<\/div>/gi) || [];
+    
+    // Process headings
     headings.forEach(heading => {
+      const level = heading.match(/<h([1-6])/i)?.[1] || '1';
       const textContent = heading.replace(/<[^>]+>/g, '').trim();
-      if (textContent) content += `\n${textContent}\n`;
+      if (textContent) {
+        const prefix = '#'.repeat(parseInt(level));
+        content += `\n${prefix} ${textContent}\n\n`;
+      }
     });
     
-    // Extract paragraphs
-    const paragraphs = mainText.match(/<p[^>]*>[\s\S]*?<\/p>/gi) || [];
+    // Process paragraphs
     paragraphs.forEach(para => {
       const textContent = para.replace(/<[^>]+>/g, '').trim();
-      if (textContent && textContent.length > 20) {
+      if (textContent && textContent.length > 15) {
         content += `${textContent}\n\n`;
       }
     });
     
-    // Extract list items
-    const listItems = mainText.match(/<li[^>]*>[\s\S]*?<\/li>/gi) || [];
-    listItems.forEach(item => {
-      const textContent = item.replace(/<[^>]+>/g, '').trim();
-      if (textContent) content += `• ${textContent}\n`;
+    // Process lists
+    lists.forEach(list => {
+      const listItems = list.match(/<li[^>]*>[\s\S]*?<\/li>/gi) || [];
+      listItems.forEach(item => {
+        const textContent = item.replace(/<[^>]+>/g, '').trim();
+        if (textContent) content += `• ${textContent}\n`;
+      });
+      content += '\n';
     });
+    
+    // Process tables
+    tables.forEach(table => {
+      content += '\n[TABLE DATA]\n';
+      const rows = table.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) || [];
+      rows.forEach(row => {
+        const cells = row.match(/<t[hd][^>]*>[\s\S]*?<\/t[hd]>/gi) || [];
+        const rowData = cells.map(cell => cell.replace(/<[^>]+>/g, '').trim()).join(' | ');
+        if (rowData) content += `${rowData}\n`;
+      });
+      content += '\n';
+    });
+    
+    // Process divs with sections
+    divs.forEach(div => {
+      const textContent = div.replace(/<[^>]+>/g, ' ').trim();
+      if (textContent && textContent.length > 30) {
+        content += `${textContent}\n\n`;
+      }
+    });
+    
+    // Fallback: extract all remaining text
+    const remainingText = mainText
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    
+    if (remainingText.length > 100 && !content.includes(remainingText.substring(0, 50))) {
+      content += remainingText + '\n\n';
+    }
   } else {
-    // Fallback: just remove all HTML tags
+    // Complete fallback
     content += text.replace(/<[^>]+>/g, ' ');
   }
   
-  // Clean up whitespace
+  // Clean up HTML entities and whitespace
   content = content
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
@@ -348,9 +417,25 @@ function extractTextFromHTML(html: string, url: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&mdash;/g, '—')
+    .replace(/&ndash;/g, '–')
+    .replace(/&hellip;/g, '...')
     .replace(/\s+/g, ' ')
-    .replace(/\n\s*\n\s*\n/g, '\n\n')
+    .replace(/ \n/g, '\n')
+    .replace(/\n\s*\n\s*\n+/g, '\n\n')
     .trim();
   
-  return content;
+  // Remove duplicate consecutive lines
+  const lines = content.split('\n');
+  const uniqueLines: string[] = [];
+  let prevLine = '';
+  
+  for (const line of lines) {
+    if (line.trim() !== prevLine.trim() || line.trim() === '') {
+      uniqueLines.push(line);
+      prevLine = line;
+    }
+  }
+  
+  return uniqueLines.join('\n');
 }
