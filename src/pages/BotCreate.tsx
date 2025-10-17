@@ -83,6 +83,7 @@ export default function BotCreate() {
 
         if (error) throw error;
         toast({ title: "Bot updated successfully!" });
+        navigate("/dashboard");
       } else {
         const { data, error } = await supabase
           .from("chatbots")
@@ -99,7 +100,7 @@ export default function BotCreate() {
 
         if (error) throw error;
         toast({ title: "Bot created successfully!" });
-        navigate(`/bot/${data.id}`);
+        navigate("/dashboard");
       }
     } catch (error: any) {
       toast({
