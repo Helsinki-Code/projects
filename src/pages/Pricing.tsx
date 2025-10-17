@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Navigation } from "@/components/Navigation";
 import { Check, Zap, Bot, TrendingUp, Shield, Clock } from "lucide-react";
+import logo from "@/assets/amrobot-logo.png";
 
 export default function Pricing() {
   const navigate = useNavigate();
@@ -165,9 +166,9 @@ export default function Pricing() {
 
         {/* CTA */}
         <div className="text-center mt-20">
-          <h2 className="text-3xl font-bold mb-4">Ready to get started?</h2>
+          <h2 className="text-3xl font-bold mb-4">Ready to Transform Your Customer Support?</h2>
           <p className="text-muted-foreground mb-8">
-            Join businesses worldwide using AmroBot to transform their customer engagement
+            Join businesses worldwide using AmroBot for intelligent AI-powered engagement
           </p>
           <Button
             size="lg"
@@ -175,15 +176,50 @@ export default function Pricing() {
             onClick={() => navigate("/auth")}
             className="text-lg px-8 py-6"
           >
-            Start Your Free Trial
+            Subscribe Now - £99/month
           </Button>
         </div>
       </main>
 
       {/* Footer */}
       <footer className="border-t border-border py-12 px-4 mt-20">
-        <div className="container mx-auto text-center text-sm text-muted-foreground">
-          <p>© 2025 AmroBot by Agentic AI Ltd. All rights reserved.</p>
+        <div className="container mx-auto">
+          <div className="grid md:grid-cols-4 gap-8 mb-8">
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <img src={logo} alt="AmroBot Logo" className="w-10 h-10" />
+                <h3 className="font-bold text-xl">AmroBot</h3>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                By Agentic AI Ltd<br />
+                Tunbridge Wells, Kent, UK
+              </p>
+            </div>
+            <div>
+              <h3 className="font-bold mb-4">Product</h3>
+              <div className="space-y-2">
+                <a href="/pricing" className="block text-sm text-muted-foreground hover:text-primary">Pricing</a>
+                <a href="/about" className="block text-sm text-muted-foreground hover:text-primary">About</a>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-bold mb-4">Legal</h3>
+              <div className="space-y-2">
+                <a href="/terms" className="block text-sm text-muted-foreground hover:text-primary">Terms</a>
+                <a href="/privacy" className="block text-sm text-muted-foreground hover:text-primary">Privacy</a>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-bold mb-4">Contact</h3>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <a href="/contact" className="block hover:text-primary">Get in Touch</a>
+                <a href="mailto:info@agentic-ai.ltd" className="block hover:text-primary">info@agentic-ai.ltd</a>
+              </div>
+            </div>
+          </div>
+          <div className="text-center text-sm text-muted-foreground border-t border-border pt-8">
+            <p>© 2025 AmroBot by Agentic AI Ltd. All rights reserved.</p>
+          </div>
         </div>
       </footer>
     </div>
