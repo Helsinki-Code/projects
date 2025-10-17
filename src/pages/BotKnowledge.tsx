@@ -30,9 +30,11 @@ export default function BotKnowledge() {
   const [sources, setSources] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [sourceType, setSourceType] = useState<"website" | "text">("text");
+  const [sourceType, setSourceType] = useState<"website" | "text" | "document">("text");
   const [sourceUrl, setSourceUrl] = useState("");
   const [textContent, setTextContent] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     fetchSources();
@@ -61,11 +63,37 @@ export default function BotKnowledge() {
 
   const addSource = async () => {
     try {
+      setUploading(true);
+      let filePath = null;
+      let uploadedFileName = null;
+      let content = textContent;
+
+      // Handle file upload
+      if (sourceType === "document" && file) {
+        const fileExt = file.name.split('.').pop();
+        const fileStoragePath = `${id}/${Date.now()}.${fileExt}`;
+        
+        const { error: uploadError } = await supabase.storage
+          .from('knowledge-documents')
+          .upload(fileStoragePath, file);
+
+        if (uploadError) throw uploadError;
+        
+        filePath = fileStoragePath;
+        uploadedFileName = file.name;
+        
+        // For documents, we'll store the file path
+        // In a production app, you'd process the document content here
+        content = `Document: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+      }
+
       const { error } = await supabase.from("knowledge_sources").insert({
         chatbot_id: id,
         source_type: sourceType,
         source_url: sourceType === "website" ? sourceUrl : null,
-        content: sourceType === "text" ? textContent : null,
+        file_name: uploadedFileName,
+        file_path: filePath,
+        content: content,
         status: "completed",
       });
 
@@ -74,6 +102,7 @@ export default function BotKnowledge() {
       setDialogOpen(false);
       setSourceUrl("");
       setTextContent("");
+      setFile(null);
       fetchSources();
     } catch (error: any) {
       toast({
@@ -81,6 +110,8 @@ export default function BotKnowledge() {
         title: "Error adding source",
         description: error.message,
       });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -142,7 +173,7 @@ export default function BotKnowledge() {
                   <Label>Source Type</Label>
                   <Select
                     value={sourceType}
-                    onValueChange={(val: "website" | "text") => setSourceType(val)}
+                    onValueChange={(val: "website" | "text" | "document") => setSourceType(val)}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -150,6 +181,7 @@ export default function BotKnowledge() {
                     <SelectContent>
                       <SelectItem value="text">Text Content</SelectItem>
                       <SelectItem value="website">Website URL</SelectItem>
+                      <SelectItem value="document">Document Upload</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -164,6 +196,19 @@ export default function BotKnowledge() {
                       onChange={(e) => setSourceUrl(e.target.value)}
                       placeholder="https://example.com/documentation"
                     />
+                  </div>
+                ) : sourceType === "document" ? (
+                  <div>
+                    <Label htmlFor="file">Upload Document</Label>
+                    <Input
+                      id="file"
+                      type="file"
+                      accept=".pdf,.txt,.doc,.docx"
+                      onChange={(e) => setFile(e.target.files?.[0] || null)}
+                    />
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Supported formats: PDF, TXT, DOC, DOCX
+                    </p>
                   </div>
                 ) : (
                   <div>
@@ -183,10 +228,13 @@ export default function BotKnowledge() {
                   variant="hero"
                   className="w-full"
                   disabled={
-                    sourceType === "website" ? !sourceUrl : !textContent
+                    uploading ||
+                    (sourceType === "website" ? !sourceUrl : 
+                     sourceType === "document" ? !file : 
+                     !textContent)
                   }
                 >
-                  Add Source
+                  {uploading ? "Uploading..." : "Add Source"}
                 </Button>
               </div>
             </DialogContent>
