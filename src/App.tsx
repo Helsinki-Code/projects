@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import AdminDashboard from "./pages/AdminDashboard";
 import BotCreate from "./pages/BotCreate";
 import BotTest from "./pages/BotTest";
 import BotKnowledge from "./pages/BotKnowledge";
@@ -26,6 +27,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/bot/new" element={<BotCreate />} />
           <Route path="/bot/:id" element={<BotCreate />} />
           <Route path="/bot/:id/test" element={<BotTest />} />

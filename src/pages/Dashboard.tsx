@@ -13,6 +13,7 @@ export default function Dashboard() {
   const [chatbots, setChatbots] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<Record<string, any>>({});
+  const [isAdmin, setIsAdmin] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -26,6 +27,17 @@ export default function Dashboard() {
       setUser(session.user);
       fetchChatbots();
       fetchOverallStats();
+      checkAdminStatus(session.user.id);
+    };
+
+    const checkAdminStatus = async (userId: string) => {
+      const { data } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId)
+        .eq("role", "admin")
+        .maybeSingle();
+      setIsAdmin(!!data);
     };
 
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
@@ -121,6 +133,17 @@ export default function Dashboard() {
               <span className="text-sm font-medium">{user?.email}</span>
               <span className="text-xs text-muted-foreground">Premium Account</span>
             </div>
+            {isAdmin && (
+              <Button 
+                variant="default" 
+                size="sm" 
+                onClick={() => navigate("/admin")}
+                className="bg-gradient-to-r from-primary to-accent hover:opacity-90 shadow-lg"
+              >
+                <Settings className="w-4 h-4 mr-2" />
+                Admin
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={handleLogout} className="backdrop-blur-sm">
               <LogOut className="w-4 h-4 mr-2" />
               Logout
