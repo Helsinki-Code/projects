@@ -100,9 +100,14 @@ export default function BotCustomize() {
     'top-left': 'top: 20px; left: 20px;',
   };
 
+  // Use the full deployed URL for the widget
+  const widgetUrl = window.location.hostname === 'localhost' 
+    ? `http://localhost:8080/widget/${id}`
+    : `${window.location.origin}/widget/${id}`;
+  
   const embedCode = `<!-- AmroBOT Chatbot Widget -->
 <iframe 
-  src="${window.location.origin}/widget/${id}" 
+  src="${widgetUrl}" 
   style="position: fixed; ${positionStyles[position as keyof typeof positionStyles]} border: none; z-index: 9999;" 
   width="400" 
   height="650"
