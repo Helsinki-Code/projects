@@ -108,8 +108,15 @@ export default function Dashboard() {
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate("/");
+    try {
+      setUser(null);
+      setChatbots([]);
+      await supabase.auth.signOut();
+      navigate("/", { replace: true });
+    } catch (error) {
+      console.error("Logout error:", error);
+      navigate("/", { replace: true });
+    }
   };
 
   return (

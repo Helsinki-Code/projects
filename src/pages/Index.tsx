@@ -16,7 +16,23 @@ const Index = () => {
         navigate("/dashboard");
       }
     };
+    
     checkAuth();
+
+    // Listen for auth changes
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        // User logged out, stay on landing page
+        return;
+      }
+      if (session) {
+        navigate("/dashboard");
+      }
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, [navigate]);
 
   return (

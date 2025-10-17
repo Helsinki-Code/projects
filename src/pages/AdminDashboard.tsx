@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { 
   Users, Bot, Database, Activity, Settings, Shield, 
   TrendingUp, MessageSquare, Globe, Zap, Crown, UserCog,
-  BarChart3, Search, Filter, Download, Eye, Trash2, CheckCircle2
+  BarChart3, Search, Filter, Download, Eye, Trash2, CheckCircle2, LogOut
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -183,6 +183,16 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+      navigate("/", { replace: true });
+    } catch (error) {
+      console.error("Logout error:", error);
+      navigate("/", { replace: true });
+    }
+  };
+
   const filteredUsers = users.filter(user => {
     const matchesSearch = user.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          user.full_name?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -221,10 +231,16 @@ export default function AdminDashboard() {
               </div>
             </div>
             
-            <Button variant="outline" onClick={() => navigate("/dashboard")}>
-              <Eye className="w-4 h-4 mr-2" />
-              User View
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button variant="outline" onClick={() => navigate("/dashboard")}>
+                <Eye className="w-4 h-4 mr-2" />
+                User View
+              </Button>
+              <Button variant="destructive" size="sm" onClick={handleLogout}>
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </Button>
+            </div>
           </div>
         </div>
       </header>
