@@ -14,6 +14,91 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_events: {
+        Row: {
+          chatbot_id: string
+          created_at: string | null
+          event_type: string
+          id: string
+          metadata: Json | null
+          session_id: string
+        }
+        Insert: {
+          chatbot_id: string
+          created_at?: string | null
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          session_id: string
+        }
+        Update: {
+          chatbot_id?: string
+          created_at?: string | null
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_events_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbot_settings: {
+        Row: {
+          avatar_url: string | null
+          bot_name_display: string | null
+          chatbot_id: string
+          created_at: string | null
+          id: string
+          placeholder_text: string | null
+          position: string | null
+          show_branding: boolean | null
+          theme_color: string | null
+          updated_at: string | null
+          welcome_message: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          bot_name_display?: string | null
+          chatbot_id: string
+          created_at?: string | null
+          id?: string
+          placeholder_text?: string | null
+          position?: string | null
+          show_branding?: boolean | null
+          theme_color?: string | null
+          updated_at?: string | null
+          welcome_message?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          bot_name_display?: string | null
+          chatbot_id?: string
+          created_at?: string | null
+          id?: string
+          placeholder_text?: string | null
+          position?: string | null
+          show_branding?: boolean | null
+          theme_color?: string | null
+          updated_at?: string | null
+          welcome_message?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_settings_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: true
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chatbots: {
         Row: {
           created_at: string | null

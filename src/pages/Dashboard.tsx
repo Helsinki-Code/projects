@@ -143,11 +143,10 @@ export default function Dashboard() {
                   {bot.description || "No description"}
                 </p>
 
-                <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex-1"
                     onClick={(e) => {
                       e.stopPropagation();
                       navigate(`/bot/${bot.id}/test`);
@@ -159,7 +158,28 @@ export default function Dashboard() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex-1"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/bot/${bot.id}/analytics`);
+                    }}
+                  >
+                    <FileText className="w-4 h-4 mr-1" />
+                    Analytics
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/bot/${bot.id}/customize`);
+                    }}
+                  >
+                    <Settings className="w-4 h-4 mr-1" />
+                    Customize
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={(e) => {
                       e.stopPropagation();
                       navigate(`/bot/${bot.id}/knowledge`);

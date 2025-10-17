@@ -1,0 +1,295 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft, Palette, Eye } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+
+export default function BotCustomize() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [themeColor, setThemeColor] = useState("#3b82f6");
+  const [position, setPosition] = useState("bottom-right");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [welcomeMessage, setWelcomeMessage] = useState("Hi! How can I help you today?");
+  const [placeholderText, setPlaceholderText] = useState("Type your message...");
+  const [botNameDisplay, setBotNameDisplay] = useState("");
+  const [showBranding, setShowBranding] = useState(true);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [id]);
+
+  const fetchSettings = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("chatbot_settings")
+        .select("*")
+        .eq("chatbot_id", id)
+        .single();
+
+      if (data) {
+        setThemeColor(data.theme_color || "#3b82f6");
+        setPosition(data.position || "bottom-right");
+        setAvatarUrl(data.avatar_url || "");
+        setWelcomeMessage(data.welcome_message || "Hi! How can I help you today?");
+        setPlaceholderText(data.placeholder_text || "Type your message...");
+        setBotNameDisplay(data.bot_name_display || "");
+        setShowBranding(data.show_branding !== false);
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error loading settings",
+        description: error.message,
+      });
+    }
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from("chatbot_settings")
+        .update({
+          theme_color: themeColor,
+          position,
+          avatar_url: avatarUrl || null,
+          welcome_message: welcomeMessage,
+          placeholder_text: placeholderText,
+          bot_name_display: botNameDisplay,
+          show_branding: showBranding,
+        })
+        .eq("chatbot_id", id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Settings saved!",
+        description: "Your chatbot appearance has been updated",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error saving settings",
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const embedCode = `<script>
+  (function() {
+    var iframe = document.createElement('iframe');
+    iframe.src = '${window.location.origin}/widget/${id}';
+    iframe.style.position = 'fixed';
+    iframe.style.bottom = '0';
+    iframe.style.right = '0';
+    iframe.style.width = '100%';
+    iframe.style.height = '100%';
+    iframe.style.border = 'none';
+    iframe.style.zIndex = '999999';
+    iframe.style.pointerEvents = 'none';
+    iframe.onload = function() {
+      iframe.contentWindow.postMessage('chatbot-ready', '*');
+    };
+    document.body.appendChild(iframe);
+    
+    // Allow iframe interaction
+    iframe.style.pointerEvents = 'auto';
+  })();
+</script>`;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border bg-card">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+          <Button variant="ghost" onClick={() => navigate("/dashboard")}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+          <h1 className="text-xl font-semibold">Customize Appearance</h1>
+          <div className="w-24" />
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-8 max-w-6xl">
+        <div className="grid md:grid-cols-2 gap-8">
+          {/* Settings Panel */}
+          <Card className="p-6 space-y-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Palette className="w-5 h-5" />
+              <h2 className="text-xl font-semibold">Appearance Settings</h2>
+            </div>
+
+            <div>
+              <Label htmlFor="themeColor">Theme Color</Label>
+              <div className="flex gap-2 mt-1">
+                <Input
+                  id="themeColor"
+                  type="color"
+                  value={themeColor}
+                  onChange={(e) => setThemeColor(e.target.value)}
+                  className="w-20 h-10"
+                />
+                <Input
+                  value={themeColor}
+                  onChange={(e) => setThemeColor(e.target.value)}
+                  placeholder="#3b82f6"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="position">Widget Position</Label>
+              <Select value={position} onValueChange={setPosition}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="bottom-right">Bottom Right</SelectItem>
+                  <SelectItem value="bottom-left">Bottom Left</SelectItem>
+                  <SelectItem value="top-right">Top Right</SelectItem>
+                  <SelectItem value="top-left">Top Left</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="botName">Bot Display Name</Label>
+              <Input
+                id="botName"
+                value={botNameDisplay}
+                onChange={(e) => setBotNameDisplay(e.target.value)}
+                placeholder="AI Assistant"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="avatarUrl">Avatar URL (Optional)</Label>
+              <Input
+                id="avatarUrl"
+                type="url"
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+                placeholder="https://example.com/avatar.png"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="welcomeMsg">Welcome Message</Label>
+              <Textarea
+                id="welcomeMsg"
+                value={welcomeMessage}
+                onChange={(e) => setWelcomeMessage(e.target.value)}
+                placeholder="Hi! How can I help you today?"
+                rows={3}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="placeholder">Input Placeholder</Label>
+              <Input
+                id="placeholder"
+                value={placeholderText}
+                onChange={(e) => setPlaceholderText(e.target.value)}
+                placeholder="Type your message..."
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="branding">Show AmroBOT Branding</Label>
+              <Switch
+                id="branding"
+                checked={showBranding}
+                onCheckedChange={setShowBranding}
+              />
+            </div>
+
+            <div className="flex gap-3 pt-4">
+              <Button
+                onClick={handleSave}
+                variant="hero"
+                disabled={loading}
+                className="flex-1"
+              >
+                {loading ? "Saving..." : "Save Changes"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => window.open(`/widget/${id}`, "_blank")}
+              >
+                <Eye className="w-4 h-4 mr-2" />
+                Preview
+              </Button>
+            </div>
+          </Card>
+
+          {/* Embed Code Panel */}
+          <Card className="p-6 space-y-6">
+            <div>
+              <h2 className="text-xl font-semibold mb-4">Embed on Your Website</h2>
+              <p className="text-muted-foreground mb-4">
+                Copy and paste this code into your website's HTML, just before the closing {`</body>`} tag:
+              </p>
+              
+              <div className="relative">
+                <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-xs">
+                  <code>{embedCode}</code>
+                </pre>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="absolute top-2 right-2"
+                  onClick={() => {
+                    navigator.clipboard.writeText(embedCode);
+                    toast({ title: "Copied to clipboard!" });
+                  }}
+                >
+                  Copy Code
+                </Button>
+              </div>
+            </div>
+
+            <div className="border-t pt-6">
+              <h3 className="font-semibold mb-2">Quick Start Guide</h3>
+              <ol className="space-y-2 text-sm text-muted-foreground">
+                <li>1. Copy the embed code above</li>
+                <li>2. Open your website's HTML file</li>
+                <li>3. Paste the code before the closing {`</body>`} tag</li>
+                <li>4. Save and refresh your website</li>
+                <li>5. Your chatbot will appear on your site!</li>
+              </ol>
+            </div>
+
+            <div className="border-t pt-6">
+              <h3 className="font-semibold mb-2">Features Included</h3>
+              <ul className="space-y-1 text-sm text-muted-foreground">
+                <li>✓ Real-time AI responses</li>
+                <li>✓ Customizable appearance</li>
+                <li>✓ Mobile responsive</li>
+                <li>✓ Conversation tracking</li>
+                <li>✓ Analytics integration</li>
+              </ul>
+            </div>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}

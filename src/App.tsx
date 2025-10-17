@@ -9,6 +9,9 @@ import Dashboard from "./pages/Dashboard";
 import BotCreate from "./pages/BotCreate";
 import BotTest from "./pages/BotTest";
 import BotKnowledge from "./pages/BotKnowledge";
+import BotCustomize from "./pages/BotCustomize";
+import BotAnalytics from "./pages/BotAnalytics";
+import Widget from "./pages/Widget";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -27,6 +30,9 @@ const App = () => (
           <Route path="/bot/:id" element={<BotCreate />} />
           <Route path="/bot/:id/test" element={<BotTest />} />
           <Route path="/bot/:id/knowledge" element={<BotKnowledge />} />
+          <Route path="/bot/:id/customize" element={<BotCustomize />} />
+          <Route path="/bot/:id/analytics" element={<BotAnalytics />} />
+          <Route path="/widget/:id" element={<Widget />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
