@@ -16,17 +16,17 @@ export const Navigation = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-8">
-          <a href="#features" className="text-sm font-medium hover:text-primary transition-colors">
+          <a href="/#features" className="text-sm font-medium hover:text-primary transition-colors">
             Features
           </a>
-          <a href="#pricing" className="text-sm font-medium hover:text-primary transition-colors">
+          <a href="/pricing" className="text-sm font-medium hover:text-primary transition-colors">
             Pricing
           </a>
-          <a href="#docs" className="text-sm font-medium hover:text-primary transition-colors">
-            Docs
-          </a>
-          <a href="#about" className="text-sm font-medium hover:text-primary transition-colors">
+          <a href="/about" className="text-sm font-medium hover:text-primary transition-colors">
             About
+          </a>
+          <a href="/contact" className="text-sm font-medium hover:text-primary transition-colors">
+            Contact
           </a>
         </div>
 

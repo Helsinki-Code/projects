@@ -1,7 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { Bot, Sparkles, Zap } from "lucide-react";
+import { Bot, Sparkles, Zap, TrendingUp } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export const Hero = () => {
+  const navigate = useNavigate();
+
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
       {/* Animated Background */}
@@ -28,32 +31,46 @@ export const Hero = () => {
         <div className="inline-flex items-center gap-2 bg-secondary/50 backdrop-blur-sm px-6 py-3 rounded-full mb-8 border border-primary/20 shadow-[var(--shadow-card)]">
           <Sparkles className="w-5 h-5 text-primary animate-pulse" />
           <span className="text-sm font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            Next-Generation AI Platform
+            Professional AI Chatbot Platform
           </span>
         </div>
         
         <h1 className="text-6xl md:text-8xl font-black mb-8 leading-tight">
           <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-shimmer bg-[length:200%_100%]">
-            Intelligent Chatbots
+            Build Intelligent
           </span>
           <br />
-          <span className="text-foreground">That Know Your Business</span>
+          <span className="text-foreground">AI Chatbots for Your Business</span>
         </h1>
         
-        <p className="text-xl md:text-2xl text-muted-foreground mb-12 max-w-4xl mx-auto leading-relaxed">
-          Deploy AI assistants that understand your entire website, documents, and data. 
-          <br className="hidden md:block" />
-          <span className="text-primary font-semibold">Auto-updating knowledge base</span> keeps your bot always current.
+        <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-4xl mx-auto leading-relaxed">
+          Deploy up to 5 advanced AI-powered chatbots with custom knowledge bases, real-time analytics, and professional customization.
         </p>
+
+        {/* Pricing highlight */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 text-lg">
+          <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
+            <Zap className="w-5 h-5 text-primary" />
+            <span className="font-semibold">£99/month</span>
+          </div>
+          <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
+            <Bot className="w-5 h-5 text-accent" />
+            <span className="font-semibold">5 Chatbots</span>
+          </div>
+          <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
+            <TrendingUp className="w-5 h-5 text-green-500" />
+            <span className="font-semibold">Unlimited Conversations</span>
+          </div>
+        </div>
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
-          <Button variant="hero" size="lg" className="group text-lg px-8 py-6 h-auto" onClick={() => window.location.href = '/auth'}>
+          <Button variant="hero" size="lg" className="group text-lg px-8 py-6 h-auto" onClick={() => navigate('/auth')}>
             <Bot className="w-6 h-6 group-hover:rotate-12 transition-transform" />
-            Get Started Free
+            Start Building Now
           </Button>
-          <Button variant="outline" size="lg" className="text-lg px-8 py-6 h-auto" onClick={() => window.location.href = '/auth'}>
+          <Button variant="outline" size="lg" className="text-lg px-8 py-6 h-auto" onClick={() => navigate('/pricing')}>
             <Zap className="w-5 h-5" />
-            Watch Demo
+            View Pricing
           </Button>
         </div>
 
