@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.schedule-crawls]
 verify_jwt = false
+
+[functions.analytics-aggregation]
+verify_jwt = false

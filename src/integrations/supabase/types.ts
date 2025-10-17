@@ -16,32 +16,121 @@ export type Database = {
     Tables: {
       analytics_events: {
         Row: {
+          browser: string | null
           chatbot_id: string
+          city: string | null
+          country: string | null
           created_at: string | null
+          device_type: string | null
+          duration_ms: number | null
           event_type: string
+          geolocation: Json | null
           id: string
           metadata: Json | null
+          os: string | null
+          page_url: string | null
           session_id: string
+          user_agent: string | null
         }
         Insert: {
+          browser?: string | null
           chatbot_id: string
+          city?: string | null
+          country?: string | null
           created_at?: string | null
+          device_type?: string | null
+          duration_ms?: number | null
           event_type: string
+          geolocation?: Json | null
           id?: string
           metadata?: Json | null
+          os?: string | null
+          page_url?: string | null
           session_id: string
+          user_agent?: string | null
         }
         Update: {
+          browser?: string | null
           chatbot_id?: string
+          city?: string | null
+          country?: string | null
           created_at?: string | null
+          device_type?: string | null
+          duration_ms?: number | null
           event_type?: string
+          geolocation?: Json | null
           id?: string
           metadata?: Json | null
+          os?: string | null
+          page_url?: string | null
           session_id?: string
+          user_agent?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "analytics_events_chatbot_id_fkey"
+            columns: ["chatbot_id"]
+            isOneToOne: false
+            referencedRelation: "chatbots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      analytics_summary: {
+        Row: {
+          avg_messages_per_conversation: number | null
+          avg_response_time_ms: number | null
+          avg_session_duration_ms: number | null
+          chatbot_id: string
+          created_at: string | null
+          engagement_rate: number | null
+          id: string
+          period_end: string
+          period_start: string
+          satisfaction_score: number | null
+          top_questions: Json | null
+          total_chat_opens: number | null
+          total_conversations: number | null
+          total_messages: number | null
+          total_widget_loads: number | null
+        }
+        Insert: {
+          avg_messages_per_conversation?: number | null
+          avg_response_time_ms?: number | null
+          avg_session_duration_ms?: number | null
+          chatbot_id: string
+          created_at?: string | null
+          engagement_rate?: number | null
+          id?: string
+          period_end: string
+          period_start: string
+          satisfaction_score?: number | null
+          top_questions?: Json | null
+          total_chat_opens?: number | null
+          total_conversations?: number | null
+          total_messages?: number | null
+          total_widget_loads?: number | null
+        }
+        Update: {
+          avg_messages_per_conversation?: number | null
+          avg_response_time_ms?: number | null
+          avg_session_duration_ms?: number | null
+          chatbot_id?: string
+          created_at?: string | null
+          engagement_rate?: number | null
+          id?: string
+          period_end?: string
+          period_start?: string
+          satisfaction_score?: number | null
+          top_questions?: Json | null
+          total_chat_opens?: number | null
+          total_conversations?: number | null
+          total_messages?: number | null
+          total_widget_loads?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_summary_chatbot_id_fkey"
             columns: ["chatbot_id"]
             isOneToOne: false
             referencedRelation: "chatbots"
@@ -140,6 +229,38 @@ export type Database = {
           website_url?: string | null
         }
         Relationships: []
+      }
+      conversation_feedback: {
+        Row: {
+          conversation_id: string | null
+          created_at: string | null
+          feedback_text: string | null
+          id: string
+          rating: number | null
+        }
+        Insert: {
+          conversation_id?: string | null
+          created_at?: string | null
+          feedback_text?: string | null
+          id?: string
+          rating?: number | null
+        }
+        Update: {
+          conversation_id?: string | null
+          created_at?: string | null
+          feedback_text?: string | null
+          id?: string
+          rating?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_feedback_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       conversations: {
         Row: {

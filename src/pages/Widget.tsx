@@ -22,11 +22,20 @@ export default function Widget() {
   const [conversationId, setConversationId] = useState<string>("");
   const [sessionId] = useState(() => `session_${Date.now()}_${Math.random()}`);
   const [isTyping, setIsTyping] = useState(false);
+  const [sessionStartTime] = useState(Date.now());
+  const [chatOpenTime, setChatOpenTime] = useState<number | null>(null);
+  const [lastMessageTime, setLastMessageTime] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchSettings();
-    trackEvent("widget_loaded");
+    const loadStartTime = performance.now();
+    trackEvent("widget_loaded", {
+      load_time: loadStartTime,
+      page_url: window.location.href,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      referrer: document.referrer,
+    });
   }, [id]);
 
   useEffect(() => {
@@ -71,7 +80,7 @@ export default function Widget() {
     }
   };
 
-  const trackEvent = async (eventType: string, metadata = {}) => {
+  const trackEvent = async (eventType: string, metadata = {}, durationMs?: number) => {
     try {
       const TRACK_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/track-event`;
       
@@ -85,6 +94,8 @@ export default function Widget() {
           eventType,
           sessionId,
           metadata,
+          durationMs,
+          pageUrl: window.location.href,
         }),
       });
     } catch (error) {
@@ -98,12 +109,20 @@ export default function Widget() {
 
   const handleOpen = () => {
     setIsOpen(true);
-    trackEvent("chat_opened");
+    const openTime = Date.now();
+    setChatOpenTime(openTime);
+    trackEvent("chat_opened", {
+      time_on_page: openTime - sessionStartTime,
+    });
   };
 
   const handleClose = () => {
     setIsOpen(false);
-    trackEvent("chat_closed");
+    if (chatOpenTime) {
+      trackEvent("session_ended", {
+        message_count: messages.length,
+      }, Date.now() - chatOpenTime);
+    }
   };
 
   const sendMessage = async (e: React.FormEvent) => {
@@ -120,7 +139,13 @@ export default function Widget() {
     setLoading(true);
     setIsTyping(true);
 
-    trackEvent("message_sent", { message_length: input.length });
+    const messageSentTime = Date.now();
+    const isFirstMessage = messages.filter(m => m.role === 'user').length === 0;
+    
+    trackEvent(isFirstMessage ? "first_message" : "message_sent", { 
+      message_length: input.length,
+      time_to_send: chatOpenTime ? messageSentTime - chatOpenTime : 0,
+    });
 
     // Create or use existing conversation
     if (!conversationId) {
@@ -245,7 +270,10 @@ export default function Widget() {
         });
       }
 
-      trackEvent("message_received", { response_length: assistantContent.length });
+      const responseTime = Date.now() - messageSentTime;
+      trackEvent("bot_response_time", { 
+        response_length: assistantContent.length 
+      }, responseTime);
     } catch (error: any) {
       console.error("Error:", error);
       setMessages((prev) => [
