@@ -222,7 +222,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
             <img src={logo} alt="AmroBot Logo" className="w-12 h-12" />
             <span className="text-2xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              AmroBot
+              AmroBOT AI
             </span>
           </div>
           <div className="flex items-center gap-4">

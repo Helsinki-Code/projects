@@ -55,7 +55,7 @@ export const Hero = () => {
             <span className="font-semibold">£99/month</span>
           </div>
           <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
-            <img src={logo} alt="AmroBot" className="w-5 h-5" />
+            <img src={logo} alt="AmroBOT AI" className="w-5 h-5" />
             <span className="font-semibold">5 Chatbots</span>
           </div>
           <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
@@ -66,7 +66,7 @@ export const Hero = () => {
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
           <Button variant="hero" size="lg" className="group text-lg px-8 py-6 h-auto" onClick={() => navigate('/auth')}>
-            <img src={logo} alt="AmroBot" className="w-6 h-6 group-hover:rotate-12 transition-transform" />
+            <img src={logo} alt="AmroBOT AI" className="w-6 h-6 group-hover:rotate-12 transition-transform" />
             Start Building Now
           </Button>
           <Button variant="outline" size="lg" className="text-lg px-8 py-6 h-auto" onClick={() => navigate('/pricing')}>

@@ -24,7 +24,7 @@ export const CTA = () => {
               Customer Experience?
             </h2>
             <p className="text-xl md:text-2xl mb-12 max-w-3xl mx-auto text-primary-foreground/90">
-              Join thousands of businesses using AmroBot for intelligent AI-powered customer support
+              Join thousands of businesses using AmroBOT AI for intelligent AI-powered customer support
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">

@@ -49,8 +49,8 @@ const Index = () => {
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div>
               <div className="flex items-center gap-2 mb-4">
-                <img src={logo} alt="AmroBot Logo" className="w-10 h-10" />
-                <h3 className="font-bold text-xl">AmroBot</h3>
+                <img src={logo} alt="AmroBOT AI Logo" className="w-10 h-10" />
+                <h3 className="font-bold text-xl">AmroBOT AI</h3>
               </div>
               <p className="text-sm text-muted-foreground">
                 By Agentic AI Ltd<br />
@@ -80,7 +80,7 @@ const Index = () => {
             </div>
           </div>
           <div className="text-center text-sm text-muted-foreground border-t border-border pt-8">
-            <p>© 2025 AmroBot by Agentic AI Ltd. All rights reserved.</p>
+            <p>© 2025 AmroBOT AI by Agentic AI Ltd. All rights reserved.</p>
           </div>
         </div>
       </footer>

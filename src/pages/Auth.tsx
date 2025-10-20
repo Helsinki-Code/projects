@@ -105,7 +105,7 @@ export default function Auth() {
             </div>
             <div className="text-center">
               <h1 className="text-3xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                Amro Bot
+                AmroBOT AI
               </h1>
               <div className="flex items-center gap-2 justify-center mt-2">
                 <Sparkles className="w-4 h-4 text-primary" />
@@ -203,7 +203,7 @@ export default function Auth() {
             </div>
             <div className="relative flex justify-center text-xs">
               <span className="bg-card px-2 text-muted-foreground">
-                {isLogin ? "New to Amro Bot?" : "Already have an account?"}
+                {isLogin ? "New to AmroBOT AI?" : "Already have an account?"}
               </span>
             </div>
           </div>
