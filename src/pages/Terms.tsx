@@ -40,8 +40,8 @@ export default function Terms() {
                 <h2 className="text-2xl font-bold mb-4">3. Subscription and Payment</h2>
                 <div className="space-y-4 text-muted-foreground">
                   <p className="leading-relaxed">
-                    <strong className="text-foreground">3.1 Subscription Fee:</strong> The Service is provided on a 
-                    subscription basis at £99 per month.
+                    <strong className="text-foreground">3.1 Subscription Fee:</strong> The Service is provided on a
+                    subscription basis with different plan tiers: Small Business (£100 setup + £99/month) and Professional (£200 setup + £299/month). Enterprise plans have custom pricing.
                   </p>
                   <p className="leading-relaxed">
                     <strong className="text-foreground">3.2 Payment:</strong> Payments are processed through Stripe. 

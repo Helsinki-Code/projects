@@ -46,7 +46,7 @@ serve(async (req) => {
         if (email) {
           // Find user by email
           const { data: users } = await supabase.auth.admin.listUsers();
-          const user = users?.users.find(u => u.email === email);
+          const user = users?.users.find((u: any) => u.email === email);
           
           if (user) {
             console.log("Subscription activated for user:", user.id);

@@ -40,10 +40,23 @@ export default function BotAnalytics() {
   const [hasSubscription, setHasSubscription] = useState(false);
   const [checkingSubscription, setCheckingSubscription] = useState(true);
 
+  const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
+  const [isLiveUpdating, setIsLiveUpdating] = useState(false);
+
   useEffect(() => {
     checkSubscription();
     fetchAllAnalytics();
-    
+
+    // Set up auto-refresh every 30 seconds for super fresh data
+    const refreshInterval = setInterval(() => {
+      console.log('🔄 Auto-refreshing analytics data...');
+      setIsLiveUpdating(true);
+      fetchAllAnalytics().finally(() => {
+        setLastUpdate(new Date());
+        setTimeout(() => setIsLiveUpdating(false), 1000);
+      });
+    }, 30000);
+
     // Real-time subscriptions
     const eventsChannel = supabase
       .channel('analytics-events-realtime')
@@ -55,8 +68,13 @@ export default function BotAnalytics() {
           table: 'analytics_events',
           filter: `chatbot_id=eq.${id}`,
         },
-        () => {
-          fetchAllAnalytics();
+        (payload) => {
+          console.log('📊 Real-time analytics event:', payload.eventType, payload.new);
+          setIsLiveUpdating(true);
+          fetchAllAnalytics().finally(() => {
+            setLastUpdate(new Date());
+            setTimeout(() => setIsLiveUpdating(false), 800);
+          });
         }
       )
       .subscribe();
@@ -71,8 +89,13 @@ export default function BotAnalytics() {
           table: 'conversations',
           filter: `chatbot_id=eq.${id}`,
         },
-        () => {
-          fetchConversations();
+        (payload) => {
+          console.log('💬 Real-time conversation update:', payload.eventType, payload.new);
+          setIsLiveUpdating(true);
+          fetchConversations().finally(() => {
+            setLastUpdate(new Date());
+            setTimeout(() => setIsLiveUpdating(false), 800);
+          });
         }
       )
       .subscribe();
@@ -86,13 +109,19 @@ export default function BotAnalytics() {
           schema: 'public',
           table: 'messages',
         },
-        () => {
-          fetchConversations();
+        (payload) => {
+          console.log('💌 Real-time message:', payload.new);
+          setIsLiveUpdating(true);
+          fetchConversations().finally(() => {
+            setLastUpdate(new Date());
+            setTimeout(() => setIsLiveUpdating(false), 800);
+          });
         }
       )
       .subscribe();
 
     return () => {
+      clearInterval(refreshInterval);
       supabase.removeChannel(eventsChannel);
       supabase.removeChannel(conversationsChannel);
       supabase.removeChannel(messagesChannel);
@@ -264,7 +293,7 @@ export default function BotAnalytics() {
     });
   };
 
-  const COLORS = ['#00D9FF', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981'];
+  const COLORS = ['#22d3ee', '#06b6d4', '#0891b2', '#0e7490', '#155e75'];
 
   const formatDuration = (ms: number) => {
     if (ms < 1000) return `${ms}ms`;
@@ -303,232 +332,439 @@ export default function BotAnalytics() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--gradient-hero)]">
-      <header className="border-b border-border/50 bg-card/50 backdrop-blur-xl sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <img src={logo} alt="AmroBot Logo" className="w-10 h-10" />
-            <Button variant="ghost" onClick={() => navigate("/dashboard")} className="backdrop-blur-sm">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-900 to-cyan-900 relative overflow-hidden">
+      {/* Animated Background Effects */}
+      <div className="absolute inset-0 overflow-hidden">
+        {/* Floating Particles */}
+        <div className="absolute inset-0">
+          {[...Array(25)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute w-1 h-1 bg-cyan-400/60 rounded-full animate-float opacity-70"
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+                animationDelay: `${i * 0.3}s`,
+                animationDuration: `${4 + Math.random() * 3}s`,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Gradient Orbs */}
+        <div className="absolute top-20 left-10 w-64 h-64 bg-gradient-to-br from-cyan-500/10 via-blue-500/10 to-transparent rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-gradient-to-tl from-cyan-400/10 via-teal-500/10 to-transparent rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-gradient-to-r from-cyan-300/5 via-blue-400/5 to-cyan-500/5 rounded-full blur-2xl animate-pulse" style={{ animationDelay: '2s' }} />
+      </div>
+
+      <header className="border-b border-cyan-500/20 bg-black/40 backdrop-blur-xl sticky top-0 z-50 shadow-lg shadow-cyan-500/10">
+        <div className="container mx-auto px-4 py-6 flex items-center justify-between">
+          <div className="flex items-center gap-6">
+            <img src={logo} alt="AmroBot Logo" className="w-12 h-12 drop-shadow-lg" />
+            <Button
+              variant="ghost"
+              onClick={() => navigate("/dashboard")}
+              className="backdrop-blur-sm bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200 transition-all shadow-lg shadow-cyan-500/20"
+            >
               <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
+              Back to Dashboard
             </Button>
           </div>
-          <h1 className="text-xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            Real-Time Analytics Dashboard
-          </h1>
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-green-500/10 border border-green-500/20">
-            <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse shadow-lg shadow-green-500/50" />
-            <span className="text-sm text-green-500 font-semibold">Live</span>
+
+          <div className="text-center">
+            <h1 className="text-3xl font-black bg-gradient-to-r from-cyan-300 via-cyan-400 to-cyan-500 bg-clip-text text-transparent drop-shadow-sm">
+              AI Analytics Lab
+            </h1>
+            <p className="text-cyan-400/70 text-sm font-medium">Real-Time Intelligence Dashboard</p>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 px-6 py-3 rounded-full bg-gradient-to-r from-green-500/20 to-cyan-500/20 border border-green-400/30 shadow-lg shadow-green-500/20">
+              <div className="relative">
+                <span className={`w-3 h-3 bg-green-400 rounded-full ${isLiveUpdating ? 'animate-ping' : 'animate-pulse'} absolute`} />
+                <span className={`w-3 h-3 bg-green-400 rounded-full shadow-lg shadow-green-400/50 ${isLiveUpdating ? 'scale-110' : ''} transition-transform`} />
+              </div>
+              <span className="text-sm text-green-300 font-bold tracking-wide">
+                {isLiveUpdating ? 'UPDATING...' : 'LIVE DATA'}
+              </span>
+            </div>
+            <div className="text-xs text-cyan-400/60 bg-black/20 px-3 py-2 rounded-full border border-cyan-500/20">
+              Last update: {lastUpdate.toLocaleTimeString()}
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-7xl">
+      <main className="container mx-auto px-4 py-12 max-w-7xl relative z-10">
         {loading ? (
-          <div className="text-center py-20">
-            <Activity className="w-16 h-16 mx-auto mb-4 animate-spin text-primary" />
-            <p className="text-muted-foreground text-lg font-medium">Loading advanced analytics...</p>
+          <div className="text-center py-32">
+            <div className="relative inline-block mb-8">
+              <div className="absolute inset-0 w-20 h-20 border-4 border-cyan-400/30 rounded-full animate-ping" />
+              <div className="absolute inset-2 w-16 h-16 border-4 border-cyan-500/50 rounded-full animate-spin" />
+              <Activity className="w-20 h-20 mx-auto text-cyan-400 animate-pulse relative z-10" />
+            </div>
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-cyan-300 to-cyan-500 bg-clip-text text-transparent mb-4">
+              Analyzing Intelligence Data
+            </h2>
+            <p className="text-cyan-400/70 text-lg font-medium">Processing real-time analytics...</p>
           </div>
         ) : (
           <div className="space-y-6">
-            {/* Top Stats Row */}
-            <div className="grid md:grid-cols-5 gap-4">
-              {[
-                { icon: Eye, label: "Widget Loads", value: stats.widgetLoads, color: "text-blue-500", extra: null },
-                { icon: Users, label: "Chat Opens", value: stats.chatOpens, color: "text-green-500", extra: `${stats.engagementRate.toFixed(1)}% engagement` },
-                { icon: MessageSquare, label: "Conversations", value: stats.totalConversations, color: "text-purple-500", extra: null },
-                { icon: TrendingUp, label: "Messages", value: stats.totalMessages, color: "text-orange-500", extra: `${stats.avgMessagesPerConv.toFixed(1)} avg/conv` },
-                { icon: Zap, label: "Avg Response", value: formatDuration(stats.avgResponseTime), color: "text-yellow-500", extra: null },
-              ].map((stat, idx) => (
-                <Card key={idx} className="relative group overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                  <div className="relative p-6">
-                    <div className="flex items-center gap-3 mb-2">
-                      <stat.icon className={`w-5 h-5 ${stat.color}`} />
-                      <p className="text-sm text-muted-foreground font-medium">{stat.label}</p>
-                    </div>
-                    <p className="text-3xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                      {stat.value}
-                    </p>
-                    {stat.extra && (
-                      <p className="text-xs text-muted-foreground mt-1 font-medium">{stat.extra}</p>
-                    )}
-                  </div>
-                </Card>
-              ))}
-            </div>
+            {/* Top Stats Row - Intelligence Metrics */}
+            <div className="mb-8">
+              <div className="text-center mb-8">
+                <h2 className="text-2xl font-black bg-gradient-to-r from-cyan-300 to-cyan-500 bg-clip-text text-transparent mb-2">
+                  Intelligence Metrics
+                </h2>
+                <p className="text-cyan-400/70 font-medium">Real-time performance indicators</p>
+              </div>
 
-            {/* Charts Section */}
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* Message Volume Chart */}
-              <Card className="relative overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 p-6">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-3xl" />
-                <h3 className="text-lg font-bold mb-6 flex items-center gap-2 relative z-10">
-                  <BarChart3 className="w-5 h-5 text-primary" />
-                  Message Volume (24h)
-                </h3>
-                <ResponsiveContainer width="100%" height={250}>
-                  <LineChart data={timeSeriesData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
-                    <XAxis dataKey="hour" stroke="hsl(var(--muted-foreground))" style={{ fontSize: '12px' }} />
-                    <YAxis stroke="hsl(var(--muted-foreground))" style={{ fontSize: '12px' }} />
-                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} />
-                    <Legend />
-                    <Line type="monotone" dataKey="messages" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ fill: 'hsl(var(--primary))', r: 4 }} />
-                    <Line type="monotone" dataKey="opens" stroke="hsl(var(--accent))" strokeWidth={3} dot={{ fill: 'hsl(var(--accent))', r: 4 }} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </Card>
+              <div className="grid md:grid-cols-5 gap-6">
+                {[
+                  { icon: Eye, label: "Widget Loads", value: stats.widgetLoads, color: "text-cyan-400", extra: null },
+                  { icon: Users, label: "Chat Opens", value: stats.chatOpens, color: "text-cyan-300", extra: `${stats.engagementRate.toFixed(1)}% engagement` },
+                  { icon: MessageSquare, label: "Conversations", value: stats.totalConversations, color: "text-cyan-500", extra: null },
+                  { icon: TrendingUp, label: "Messages", value: stats.totalMessages, color: "text-cyan-400", extra: `${stats.avgMessagesPerConv.toFixed(1)} avg/conv` },
+                  { icon: Zap, label: "Avg Response", value: formatDuration(stats.avgResponseTime), color: "text-cyan-300", extra: null },
+                ].map((stat, idx) => (
+                  <Card key={idx} className="relative group overflow-hidden bg-black/40 backdrop-blur-xl border border-cyan-500/30 hover:border-cyan-400/50 transition-all duration-500 shadow-lg shadow-cyan-500/10 hover:shadow-cyan-400/20">
+                    <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 via-transparent to-cyan-400/5 opacity-0 group-hover:opacity-100 transition-all duration-500" />
+                    <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-cyan-400/20 to-transparent rounded-full blur-xl" />
 
-              {/* Device Distribution */}
-              <Card className="relative overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 p-6">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-accent/10 to-transparent rounded-full blur-3xl" />
-                <h3 className="text-lg font-bold mb-6 flex items-center gap-2 relative z-10">
-                  <Activity className="w-5 h-5 text-accent" />
-                  Device Distribution
-                </h3>
-                <ResponsiveContainer width="100%" height={250}>
-                  <PieChart>
-                    <Pie
-                      data={deviceData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                      outerRadius={90}
-                      fill="#8884d8"
-                      dataKey="value"
-                    >
-                      {deviceData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </Card>
-            </div>
-
-            {/* Advanced Metrics */}
-            <div className="grid md:grid-cols-3 gap-4">
-              {[
-                { icon: Clock, label: "Avg Session Duration", value: formatDuration(stats.avgSessionDuration), color: "text-indigo-500" },
-                { icon: ThumbsUp, label: "Satisfaction Score", value: `${stats.satisfactionScore.toFixed(1)}/5`, color: "text-pink-500", stars: Math.round(stats.satisfactionScore) },
-                { icon: TrendingDown, label: "Engagement Rate", value: `${stats.engagementRate.toFixed(1)}%`, color: "text-red-500", extra: `${stats.chatOpens} / ${stats.widgetLoads}` },
-              ].map((metric, idx) => (
-                <Card key={idx} className="relative group overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all p-6">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                  <div className="relative">
-                    <div className="flex items-center gap-3 mb-2">
-                      <metric.icon className={`w-5 h-5 ${metric.color}`} />
-                      <p className="text-sm text-muted-foreground font-medium">{metric.label}</p>
-                    </div>
-                    <p className="text-2xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                      {metric.value}
-                    </p>
-                    {metric.stars && (
-                      <div className="flex gap-1 mt-2">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <div
-                            key={star}
-                            className={`w-4 h-4 rounded-full transition-all ${
-                              star <= metric.stars
-                                ? 'bg-yellow-400 shadow-lg shadow-yellow-400/50'
-                                : 'bg-gray-300 dark:bg-gray-700'
-                            }`}
-                          />
-                        ))}
+                    <div className="relative p-6 z-10">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-400/20 border border-cyan-400/30 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                          <stat.icon className={`w-5 h-5 ${stat.color}`} />
+                        </div>
+                        <p className="text-sm text-cyan-300/80 font-bold uppercase tracking-wide">{stat.label}</p>
                       </div>
-                    )}
-                    {metric.extra && (
-                      <p className="text-xs text-muted-foreground mt-2 font-medium">{metric.extra}</p>
-                    )}
-                  </div>
-                </Card>
-              ))}
+
+                      <div className="space-y-2">
+                        <p className="text-4xl font-black bg-gradient-to-r from-cyan-300 via-cyan-400 to-cyan-500 bg-clip-text text-transparent drop-shadow-sm">
+                          {stat.value}
+                        </p>
+                        {stat.extra && (
+                          <p className="text-xs text-cyan-400/60 font-semibold bg-cyan-500/10 px-3 py-1 rounded-full border border-cyan-500/20">
+                            {stat.extra}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Animated Border */}
+                    <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-cyan-500/0 via-cyan-400/50 to-cyan-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-sm" style={{
+                      background: `linear-gradient(45deg, transparent, rgba(34, 211, 238, 0.3), transparent)`,
+                      animation: 'shimmer 3s ease-in-out infinite'
+                    }} />
+                  </Card>
+                ))}
+              </div>
             </div>
 
-            {/* Recent Conversations - Enhanced */}
-            <Card className="relative overflow-hidden bg-card/50 backdrop-blur-sm border-border/50 p-6">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-primary/5 via-accent/5 to-transparent rounded-full blur-3xl" />
-              
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-black flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-[var(--shadow-glow)]">
-                      <MessageSquare className="w-5 h-5 text-primary-foreground" />
+            {/* Charts Section - Data Visualization */}
+            <div className="mb-12">
+              <div className="text-center mb-8">
+                <h2 className="text-2xl font-black bg-gradient-to-r from-cyan-300 to-cyan-500 bg-clip-text text-transparent mb-2">
+                  Data Visualization Lab
+                </h2>
+                <p className="text-cyan-400/70 font-medium">Interactive intelligence graphs</p>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-8">
+                {/* Message Volume Chart */}
+                <Card className="relative overflow-hidden bg-black/40 backdrop-blur-xl border border-cyan-500/30 shadow-lg shadow-cyan-500/10 p-8">
+                  <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 via-transparent to-cyan-400/5" />
+                  <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-cyan-400/20 to-transparent rounded-full blur-3xl animate-pulse" />
+
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-3 mb-8">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-400/20 border border-cyan-400/30 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                        <BarChart3 className="w-6 h-6 text-cyan-400" />
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-black text-cyan-300">Message Intelligence</h3>
+                        <p className="text-sm text-cyan-400/60 font-medium">Last 24 hours activity</p>
+                      </div>
                     </div>
-                    <span className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-                      Live Conversations
-                    </span>
-                  </h2>
-                  <Badge className="bg-green-500/10 text-green-500 border-green-500/20 shadow-sm">
-                    <Sparkles className="w-3 h-3 mr-1 animate-pulse" />
-                    Real-time Updates
-                  </Badge>
+
+                    <div className="bg-black/30 rounded-xl border border-cyan-500/20 p-4 backdrop-blur-sm">
+                      <ResponsiveContainer width="100%" height={280}>
+                        <LineChart data={timeSeriesData}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(34, 211, 238, 0.1)" opacity={0.5} />
+                          <XAxis
+                            dataKey="hour"
+                            stroke="rgba(34, 211, 238, 0.6)"
+                            style={{ fontSize: '12px', fontWeight: '600' }}
+                          />
+                          <YAxis
+                            stroke="rgba(34, 211, 238, 0.6)"
+                            style={{ fontSize: '12px', fontWeight: '600' }}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                              border: '1px solid rgba(34, 211, 238, 0.3)',
+                              borderRadius: '12px',
+                              color: 'rgb(34, 211, 238)',
+                              fontWeight: '600'
+                            }}
+                          />
+                          <Legend />
+                          <Line
+                            type="monotone"
+                            dataKey="messages"
+                            stroke="#22d3ee"
+                            strokeWidth={3}
+                            dot={{ fill: '#22d3ee', r: 5, strokeWidth: 2, stroke: '#0891b2' }}
+                            name="Messages"
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="opens"
+                            stroke="#06b6d4"
+                            strokeWidth={3}
+                            dot={{ fill: '#06b6d4', r: 5, strokeWidth: 2, stroke: '#0891b2' }}
+                            name="Chat Opens"
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Device Distribution */}
+                <Card className="relative overflow-hidden bg-black/40 backdrop-blur-xl border border-cyan-500/30 shadow-lg shadow-cyan-500/10 p-8">
+                  <div className="absolute inset-0 bg-gradient-to-br from-cyan-400/5 via-transparent to-cyan-500/5" />
+                  <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-cyan-500/20 to-transparent rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-3 mb-8">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-400/20 border border-cyan-400/30 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                        <Activity className="w-6 h-6 text-cyan-400" />
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-black text-cyan-300">Device Analytics</h3>
+                        <p className="text-sm text-cyan-400/60 font-medium">User device distribution</p>
+                      </div>
+                    </div>
+
+                    <div className="bg-black/30 rounded-xl border border-cyan-500/20 p-4 backdrop-blur-sm">
+                      <ResponsiveContainer width="100%" height={280}>
+                        <PieChart>
+                          <Pie
+                            data={deviceData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                            outerRadius={100}
+                            fill="#8884d8"
+                            dataKey="value"
+                          >
+                            {deviceData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={['#22d3ee', '#06b6d4', '#0891b2', '#0e7490', '#155e75'][index % 5]} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                              border: '1px solid rgba(34, 211, 238, 0.3)',
+                              borderRadius: '12px',
+                              color: 'rgb(34, 211, 238)',
+                              fontWeight: '600'
+                            }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+            </div>
+
+            {/* Advanced Metrics - Performance Indicators */}
+            <div className="mb-12">
+              <div className="text-center mb-8">
+                <h2 className="text-2xl font-black bg-gradient-to-r from-cyan-300 to-cyan-500 bg-clip-text text-transparent mb-2">
+                  Performance Intelligence
+                </h2>
+                <p className="text-cyan-400/70 font-medium">Advanced behavioral metrics</p>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-8">
+                {[
+                  { icon: Clock, label: "Avg Session Duration", value: formatDuration(stats.avgSessionDuration), color: "text-cyan-400" },
+                  { icon: ThumbsUp, label: "Satisfaction Score", value: `${stats.satisfactionScore.toFixed(1)}/5`, color: "text-cyan-300", stars: Math.round(stats.satisfactionScore) },
+                  { icon: TrendingUp, label: "Engagement Rate", value: `${stats.engagementRate.toFixed(1)}%`, color: "text-cyan-500", extra: `${stats.chatOpens} / ${stats.widgetLoads}` },
+                ].map((metric, idx) => (
+                  <Card key={idx} className="relative group overflow-hidden bg-black/40 backdrop-blur-xl border border-cyan-500/30 hover:border-cyan-400/50 transition-all duration-500 shadow-lg shadow-cyan-500/10 hover:shadow-cyan-400/20 p-8">
+                    <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 via-transparent to-cyan-400/5 opacity-0 group-hover:opacity-100 transition-all duration-500" />
+                    <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-cyan-400/20 to-transparent rounded-full blur-xl animate-pulse" style={{ animationDelay: `${idx * 0.5}s` }} />
+
+                    <div className="relative z-10">
+                      <div className="flex items-center gap-4 mb-6">
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-400/20 border border-cyan-400/30 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                          <metric.icon className={`w-7 h-7 ${metric.color}`} />
+                        </div>
+                        <div>
+                          <p className="text-sm text-cyan-300/80 font-bold uppercase tracking-wide">{metric.label}</p>
+                          <p className="text-3xl font-black bg-gradient-to-r from-cyan-300 via-cyan-400 to-cyan-500 bg-clip-text text-transparent">
+                            {metric.value}
+                          </p>
+                        </div>
+                      </div>
+
+                      {metric.stars && (
+                        <div className="flex gap-2 mb-4 justify-center">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <div
+                              key={star}
+                              className={`w-6 h-6 rounded-full transition-all duration-300 ${
+                                star <= metric.stars
+                                  ? 'bg-gradient-to-r from-cyan-400 to-cyan-500 shadow-lg shadow-cyan-400/50 animate-pulse'
+                                  : 'bg-gray-600/50 border border-gray-500/30'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {metric.extra && (
+                        <div className="text-center">
+                          <p className="text-xs text-cyan-400/60 font-semibold bg-cyan-500/10 px-4 py-2 rounded-full border border-cyan-500/20 inline-block">
+                            {metric.extra}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Animated Border Effect */}
+                    <div className="absolute inset-0 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{
+                      background: `linear-gradient(45deg, transparent, rgba(34, 211, 238, 0.2), transparent)`,
+                      animation: 'shimmer 2s ease-in-out infinite'
+                    }} />
+                  </Card>
+                ))}
+              </div>
+            </div>
+
+            {/* Live Conversations - Intelligence Monitor */}
+            <Card className="relative overflow-hidden bg-black/40 backdrop-blur-xl border border-cyan-500/30 shadow-lg shadow-cyan-500/10 p-8">
+              <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 via-transparent to-cyan-400/5" />
+              <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-cyan-400/20 via-cyan-500/10 to-transparent rounded-full blur-3xl animate-pulse" />
+
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-8">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-cyan-500/20 to-cyan-400/20 border border-cyan-400/30 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                      <MessageSquare className="w-8 h-8 text-cyan-400" />
+                    </div>
+                    <div>
+                      <h2 className="text-3xl font-black bg-gradient-to-r from-cyan-300 via-cyan-400 to-cyan-500 bg-clip-text text-transparent">
+                        Live Intelligence Monitor
+                      </h2>
+                      <p className="text-cyan-400/70 font-medium">Real-time conversation analysis</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 px-6 py-3 rounded-full bg-gradient-to-r from-green-500/20 to-cyan-500/20 border border-green-400/30 shadow-lg shadow-green-500/20">
+                    <div className="relative">
+                      <Sparkles className="w-4 h-4 text-green-300 animate-pulse" />
+                      <div className="absolute inset-0 animate-ping">
+                        <Sparkles className="w-4 h-4 text-green-300/50" />
+                      </div>
+                    </div>
+                    <span className="text-sm text-green-300 font-bold tracking-wide">REAL-TIME UPDATES</span>
+                  </div>
                 </div>
 
                 {conversations.length === 0 ? (
-                  <div className="text-center py-16">
-                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mx-auto mb-4">
-                      <MessageSquare className="w-8 h-8 text-primary" />
+                  <div className="text-center py-20">
+                    <div className="relative inline-block mb-8">
+                      <div className="w-24 h-24 rounded-full bg-gradient-to-br from-cyan-500/20 to-cyan-400/20 border border-cyan-400/30 flex items-center justify-center mx-auto shadow-lg shadow-cyan-500/20">
+                        <MessageSquare className="w-12 h-12 text-cyan-400" />
+                      </div>
+                      <div className="absolute inset-0 rounded-full border-2 border-cyan-400/30 animate-ping" />
                     </div>
-                    <p className="text-lg font-medium text-muted-foreground">
-                      No conversations yet. Waiting for users to start chatting...
+                    <h3 className="text-xl font-bold text-cyan-300 mb-3">Intelligence Standby</h3>
+                    <p className="text-cyan-400/70 font-medium">
+                      Monitoring for incoming conversations...
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-6">
                     {conversations.map((conv) => (
-                      <Card key={conv.id} className="relative group overflow-hidden bg-background/50 backdrop-blur-sm border-border/50 hover:border-primary/30 transition-all p-5 animate-in fade-in slide-in-from-bottom-4 duration-300">
-                        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        
+                      <Card key={conv.id} className="relative group overflow-hidden bg-black/30 backdrop-blur-xl border border-cyan-500/20 hover:border-cyan-400/40 transition-all duration-500 p-6 shadow-lg shadow-cyan-500/5 hover:shadow-cyan-400/10">
+                        <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/5 via-transparent to-cyan-400/5 opacity-0 group-hover:opacity-100 transition-all duration-500" />
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-cyan-400/10 to-transparent rounded-full blur-xl animate-pulse" />
+
                         <div className="relative z-10">
-                          <div className="flex justify-between items-start mb-4">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-primary-foreground font-bold shadow-lg">
-                                {(conv.user_name || conv.user_email || "U")[0].toUpperCase()}
+                          <div className="flex justify-between items-start mb-6">
+                            <div className="flex items-center gap-4">
+                              <div className="relative">
+                                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-cyan-500 to-cyan-400 flex items-center justify-center text-black font-bold shadow-lg shadow-cyan-500/50 text-lg">
+                                  {(conv.user_name || conv.user_email || "U")[0].toUpperCase()}
+                                </div>
+                                <div className="absolute -top-1 -right-1 w-5 h-5 bg-green-400 rounded-full border-2 border-black shadow-lg shadow-green-400/50 animate-pulse" />
                               </div>
                               <div>
-                                <p className="font-bold text-foreground">
+                                <p className="font-bold text-cyan-200 text-lg">
                                   {conv.user_name || conv.user_email || "Anonymous User"}
                                 </p>
-                                <p className="text-xs text-muted-foreground font-medium">
+                                <p className="text-sm text-cyan-400/60 font-medium">
                                   {new Date(conv.created_at).toLocaleString()}
                                 </p>
                               </div>
                             </div>
-                            <Badge className="bg-primary/10 text-primary border-primary/20 shadow-sm font-semibold">
-                              {conv.messages?.length || 0} messages
-                            </Badge>
+
+                            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-cyan-500/20 to-cyan-400/20 border border-cyan-400/30 shadow-lg shadow-cyan-500/20">
+                              <MessageSquare className="w-4 h-4 text-cyan-400" />
+                              <span className="text-sm text-cyan-300 font-bold">
+                                {conv.messages?.length || 0} messages
+                              </span>
+                            </div>
                           </div>
 
-                          <div className="space-y-2">
+                          <div className="space-y-3">
                             {conv.messages?.slice(0, 3).map((msg: any) => (
                               <div
                                 key={msg.id}
-                                className={`text-sm p-3 rounded-xl transition-all ${
+                                className={`text-sm p-4 rounded-xl transition-all duration-300 border backdrop-blur-sm ${
                                   msg.role === "user"
-                                    ? "bg-gradient-to-r from-primary/10 to-primary/5 text-foreground border border-primary/20"
-                                    : "bg-secondary/50 text-secondary-foreground border border-border/50"
+                                    ? "bg-gradient-to-r from-cyan-500/20 to-cyan-400/10 text-cyan-100 border-cyan-400/30 shadow-lg shadow-cyan-500/10"
+                                    : "bg-gradient-to-r from-gray-600/20 to-gray-700/10 text-gray-200 border-gray-500/30"
                                 }`}
                               >
-                                <span className="font-bold text-xs uppercase tracking-wide opacity-70">
-                                  {msg.role === "user" ? "User" : "Bot"}
-                                </span>
-                                <p className="mt-1 leading-relaxed">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <span className={`font-bold text-xs uppercase tracking-wide px-2 py-1 rounded-full border ${
+                                    msg.role === "user"
+                                      ? "text-cyan-300 bg-cyan-500/20 border-cyan-400/30"
+                                      : "text-gray-300 bg-gray-600/20 border-gray-500/30"
+                                  }`}>
+                                    {msg.role === "user" ? "User" : "AI Bot"}
+                                  </span>
+                                </div>
+                                <p className="leading-relaxed font-medium">
                                   {msg.content.substring(0, 150)}
                                   {msg.content.length > 150 && "..."}
                                 </p>
                               </div>
                             ))}
                             {(conv.messages?.length || 0) > 3 && (
-                              <p className="text-xs text-muted-foreground text-center py-2 font-medium">
-                                +{conv.messages.length - 3} more messages in this conversation
-                              </p>
+                              <div className="text-center py-3">
+                                <p className="text-xs text-cyan-400/60 font-semibold bg-cyan-500/10 px-4 py-2 rounded-full border border-cyan-500/20 inline-block">
+                                  +{conv.messages.length - 3} more messages in this conversation
+                                </p>
+                              </div>
                             )}
                           </div>
                         </div>
+
+                        {/* Animated Border */}
+                        <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{
+                          background: `linear-gradient(45deg, transparent, rgba(34, 211, 238, 0.15), transparent)`,
+                          animation: 'shimmer 3s ease-in-out infinite'
+                        }} />
                       </Card>
                     ))}
                   </div>
@@ -538,6 +774,44 @@ export default function BotAnalytics() {
           </div>
         )}
       </main>
+
+      {/* Custom Animations and Styles */}
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.7; }
+          50% { transform: translateY(-15px) rotate(180deg); opacity: 1; }
+        }
+
+        @keyframes shimmer {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+
+        .animate-float {
+          animation: float 4s ease-in-out infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+          width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+          background: rgba(34, 211, 238, 0.1);
+          border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+          background: linear-gradient(to bottom, #22d3ee, #06b6d4);
+          border-radius: 4px;
+          box-shadow: 0 0 10px rgba(34, 211, 238, 0.3);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+          background: linear-gradient(to bottom, #06b6d4, #0891b2);
+          box-shadow: 0 0 15px rgba(34, 211, 238, 0.5);
+        }
+      `}</style>
     </div>
   );
 }

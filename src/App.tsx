@@ -19,7 +19,9 @@ import BotTest from "./pages/BotTest";
 import BotKnowledge from "./pages/BotKnowledge";
 import BotCustomize from "./pages/BotCustomize";
 import BotAnalytics from "./pages/BotAnalytics";
+import BotNotifications from "./pages/BotNotifications";
 import Widget from "./pages/Widget";
+import LiveChat from "./pages/LiveChat";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,7 +50,9 @@ const App = () => (
           <Route path="/bot/:id/knowledge" element={<BotKnowledge />} />
           <Route path="/bot/:id/customize" element={<BotCustomize />} />
           <Route path="/bot/:id/analytics" element={<BotAnalytics />} />
+          <Route path="/bot/:id/notifications" element={<BotNotifications />} />
           <Route path="/widget/:id" element={<Widget />} />
+          <Route path="/live-chat/:sessionId" element={<LiveChat />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -1,6 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import FirecrawlApp from "https://esm.sh/@mendable/firecrawl-js@1.11.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -10,7 +9,20 @@ const corsHeaders = {
 interface CrawlStats {
   pages_crawled: number;
   total_characters: number;
+  images_found: number;
+  links_processed: number;
   last_error?: string;
+}
+
+interface JinaReaderResponse {
+  data?: {
+    title?: string;
+    content?: string;
+    url: string;
+    images?: string[];
+    links?: string[];
+  };
+  error?: string;
 }
 
 serve(async (req) => {
@@ -20,15 +32,11 @@ serve(async (req) => {
 
   try {
     const { url, sourceId, frequency } = await req.json();
-    console.log(`Starting Firecrawl crawl for URL: ${url} with frequency: ${frequency}`);
+    console.log(`Starting Jina AI crawl for URL: ${url} with frequency: ${frequency}`);
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const firecrawlApiKey = Deno.env.get('FIRECRAWL_API_KEY');
-
-    if (!firecrawlApiKey) {
-      throw new Error('FIRECRAWL_API_KEY is not configured. Please add it in your secrets.');
-    }
+    const jinaApiKey = Deno.env.get('JINA_API_KEY');
 
     const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
@@ -36,6 +44,8 @@ serve(async (req) => {
     const initialStats: CrawlStats = {
       pages_crawled: 0,
       total_characters: 0,
+      images_found: 0,
+      links_processed: 0,
     };
 
     await supabase
@@ -47,40 +57,190 @@ serve(async (req) => {
       })
       .eq('id', sourceId);
 
-    // Initialize Firecrawl
-    const firecrawl = new FirecrawlApp({ apiKey: firecrawlApiKey });
+    // Function to crawl a single URL with Jina AI Reader
+    const crawlWithJina = async (targetUrl: string): Promise<JinaReaderResponse> => {
+      try {
+        console.log(`Crawling URL with Jina Reader: ${targetUrl}`);
 
-    // Start crawl with Firecrawl API
-    console.log('Initiating Firecrawl crawl...');
-    const crawlResult = await firecrawl.crawlUrl(url, {
-      limit: 200, // Maximum pages to crawl
-      scrapeOptions: {
-        formats: ['markdown', 'html'],
-        onlyMainContent: true,
-        includeTags: ['article', 'main', 'section', 'div', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
-        excludeTags: ['nav', 'footer', 'header', 'aside', 'script', 'style'],
-      },
-      maxDepth: 5, // How deep to follow links
-    });
+        // Use Jina Reader API - no API key needed for basic usage
+        const readerUrl = `https://r.jina.ai/${encodeURIComponent(targetUrl)}`;
 
-    if (!crawlResult.success) {
-      throw new Error(`Firecrawl crawl failed: ${crawlResult.error || 'Unknown error'}`);
+        const headers: Record<string, string> = {
+          'Accept': 'application/json',
+          'User-Agent': 'AmroBot-AI/1.0'
+        };
+
+        // Add API key if available for higher rate limits
+        if (jinaApiKey) {
+          headers['Authorization'] = `Bearer ${jinaApiKey}`;
+        }
+
+        const response = await fetch(readerUrl, {
+          method: 'GET',
+          headers,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Jina Reader API failed: ${response.status} - ${response.statusText}`);
+        }
+
+        const content = await response.text();
+
+        // Extract images and links from the content
+        const imageRegex = /!\[.*?\]\((.*?)\)/g;
+        const linkRegex = /\[.*?\]\((https?:\/\/[^\s)]+)\)/g;
+
+        const images: string[] = [];
+        const links: string[] = [];
+
+        let match;
+        while ((match = imageRegex.exec(content)) !== null) {
+          images.push(match[1]);
+        }
+
+        while ((match = linkRegex.exec(content)) !== null) {
+          links.push(match[1]);
+        }
+
+        // Extract title from content (first h1 or title)
+        const titleMatch = content.match(/^#\s(.+)$/m) || content.match(/Title:\s*(.+)$/m);
+        const title = titleMatch ? titleMatch[1] : new URL(targetUrl).hostname;
+
+        return {
+          data: {
+            title,
+            content,
+            url: targetUrl,
+            images,
+            links
+          }
+        };
+      } catch (error) {
+        console.error(`Failed to crawl ${targetUrl}:`, error);
+        return {
+          error: error instanceof Error ? error.message : 'Unknown error'
+        };
+      }
+    };
+
+    // Generate embeddings for content
+    const generateEmbeddings = async (text: string): Promise<number[]> => {
+      if (!jinaApiKey) {
+        console.warn('No Jina API key provided - skipping embeddings generation');
+        return [];
+      }
+
+      try {
+        const response = await fetch('https://api.jina.ai/v1/embeddings', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${jinaApiKey}`,
+          },
+          body: JSON.stringify({
+            model: 'jina-embeddings-v4',
+            input: [text.substring(0, 8000)], // Limit to 8K characters
+            late_chunking: true
+          }),
+        });
+
+        if (!response.ok) {
+          console.warn(`Embeddings generation failed: ${response.status}`);
+          return [];
+        }
+
+        const data = await response.json();
+        return data.data?.[0]?.embedding || [];
+      } catch (error) {
+        console.warn('Failed to generate embeddings:', error);
+        return [];
+      }
+    };
+
+    // Start crawling with the main URL
+    console.log('Initiating Jina AI crawl...');
+    const mainPageResult = await crawlWithJina(url);
+
+    if (mainPageResult.error) {
+      throw new Error(`Jina AI crawl failed: ${mainPageResult.error}`);
     }
 
-    console.log(`Firecrawl completed successfully. Processing ${crawlResult.data?.length || 0} pages...`);
+    let allPages: JinaReaderResponse[] = [mainPageResult];
+    let crawledUrls = new Set([url]);
 
-    // Process crawled pages
-    const pages = crawlResult.data || [];
-    let combinedContent = '';
-    let totalChars = 0;
+    // Crawl additional pages from links (limited to 50 for performance)
+    if (mainPageResult.data?.links && mainPageResult.data.links.length > 0) {
+      const additionalLinks = mainPageResult.data.links
+        .filter(link => {
+          try {
+            const linkUrl = new URL(link);
+            const mainUrl = new URL(url);
+            return linkUrl.hostname === mainUrl.hostname && !crawledUrls.has(link);
+          } catch {
+            return false;
+          }
+        })
+        .slice(0, 49); // Limit to 49 additional pages (50 total)
 
-    for (const page of pages) {
-      if (page.markdown) {
-        const pageContent = `\n\n=== ${page.metadata?.title || page.url || 'Page'} ===\nURL: ${page.url}\n\n${page.markdown}\n`;
-        combinedContent += pageContent;
-        totalChars += page.markdown.length;
+      console.log(`Found ${additionalLinks.length} same-domain links to crawl...`);
+
+      // Process additional links in batches to avoid overwhelming the API
+      const batchSize = 5;
+      for (let i = 0; i < additionalLinks.length; i += batchSize) {
+        const batch = additionalLinks.slice(i, i + batchSize);
+
+        const batchResults = await Promise.allSettled(
+          batch.map(async (link) => {
+            if (crawledUrls.has(link)) return null;
+            crawledUrls.add(link);
+
+            // Add delay to respect rate limits
+            await new Promise(resolve => setTimeout(resolve, 200));
+            return await crawlWithJina(link);
+          })
+        );
+
+        for (const result of batchResults) {
+          if (result.status === 'fulfilled' && result.value && !result.value.error) {
+            allPages.push(result.value);
+          }
+        }
+
+        // Update progress
+        const currentStats: CrawlStats = {
+          pages_crawled: allPages.length,
+          total_characters: allPages.reduce((sum, page) => sum + (page.data?.content?.length || 0), 0),
+          images_found: allPages.reduce((sum, page) => sum + (page.data?.images?.length || 0), 0),
+          links_processed: allPages.reduce((sum, page) => sum + (page.data?.links?.length || 0), 0),
+        };
+
+        await supabase
+          .from('knowledge_sources')
+          .update({ crawl_stats: currentStats })
+          .eq('id', sourceId);
       }
     }
+
+    console.log(`Jina AI completed successfully. Processing ${allPages.length} pages...`);
+
+    // Process all crawled pages
+    let combinedContent = '';
+    let totalChars = 0;
+    let totalImages = 0;
+    let totalLinks = 0;
+
+    for (const pageResult of allPages) {
+      if (pageResult.data?.content) {
+        const pageContent = `\n\n=== ${pageResult.data.title || pageResult.data.url || 'Page'} ===\nURL: ${pageResult.data.url}\n\n${pageResult.data.content}\n`;
+        combinedContent += pageContent;
+        totalChars += pageResult.data.content.length;
+        totalImages += pageResult.data.images?.length || 0;
+        totalLinks += pageResult.data.links?.length || 0;
+      }
+    }
+
+    // Generate embeddings for the combined content
+    const embeddings = await generateEmbeddings(combinedContent);
 
     // Calculate next crawl time
     let nextCrawlAt = null;
@@ -103,39 +263,64 @@ serve(async (req) => {
     }
 
     const finalStats: CrawlStats = {
-      pages_crawled: pages.length,
+      pages_crawled: allPages.length,
       total_characters: totalChars,
+      images_found: totalImages,
+      links_processed: totalLinks,
     };
 
+    // Prepare update data - using only basic columns that exist
+    const updateData: any = {
+      content: combinedContent,
+      status: 'completed',
+      crawl_stats: finalStats,
+      next_crawl_at: nextCrawlAt?.toISOString(),
+      metadata: {
+        crawl_method: 'jina-ai',
+        pages_found: allPages.length,
+        total_size: totalChars,
+        images_found: totalImages,
+        links_processed: totalLinks,
+        crawled_at: new Date().toISOString(),
+        has_embeddings: embeddings.length > 0,
+        // Store embeddings in metadata for now until migration is applied
+        embeddings_preview: embeddings.length > 0 ? embeddings.slice(0, 10) : null,
+      },
+    };
+
+    // Skip embeddings column for now - store in metadata instead
+    console.log(`Storing content with ${embeddings.length > 0 ? 'embeddings in metadata' : 'no embeddings'}`);
+
+
     // Update source with results
+    console.log(`💾 Storing scraped content in database for source ID: ${sourceId}`);
+    console.log(`📊 Update data summary:`, {
+      contentLength: combinedContent.length,
+      status: updateData.status,
+      method: updateData.metadata.crawl_method,
+      pages: updateData.metadata.pages_found
+    });
+
     const { error: updateError } = await supabase
       .from('knowledge_sources')
-      .update({
-        content: combinedContent,
-        status: 'completed',
-        crawl_stats: finalStats,
-        next_crawl_at: nextCrawlAt?.toISOString(),
-        metadata: {
-          crawl_method: 'firecrawl',
-          pages_found: pages.length,
-          total_size: totalChars,
-          crawled_at: new Date().toISOString(),
-        },
-      })
+      .update(updateData)
       .eq('id', sourceId);
 
     if (updateError) {
-      console.error('Error updating source:', updateError);
+      console.error('❌ Error updating source:', updateError);
       throw updateError;
     }
 
-    console.log(`Successfully crawled ${url} - ${pages.length} pages, ${totalChars} characters`);
+    console.log(`✅ Successfully stored scraped content in database!`);
+    console.log(`📈 Crawl complete: ${url} - ${allPages.length} pages, ${totalChars} characters, ${totalImages} images, ${totalLinks} links`);
 
     return new Response(
       JSON.stringify({
         success: true,
         stats: finalStats,
-        pages: pages.length,
+        pages: allPages.length,
+        method: 'jina-ai',
+        embeddings_generated: embeddings.length > 0,
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -161,6 +346,8 @@ serve(async (req) => {
             crawl_stats: {
               pages_crawled: 0,
               total_characters: 0,
+              images_found: 0,
+              links_processed: 0,
               last_error: error instanceof Error ? error.message : String(error),
             },
           })

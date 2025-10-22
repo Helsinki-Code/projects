@@ -1,0 +1,35 @@
+# Netlify redirects file for AmroBOT AI
+# Domain: amrobotai.com
+# Note: This file is for Netlify deployment. For SiteGround/Apache, see .htaccess
+
+# Force HTTPS and remove www
+http://amrobotai.com/*  https://amrobotai.com/:splat  301!
+http://www.amrobotai.com/*  https://amrobotai.com/:splat  301!
+https://www.amrobotai.com/*  https://amrobotai.com/:splat  301!
+
+# API routes - proxy to Supabase functions (if needed)
+/api/*  https://xlxhrkqfjnckjnquktyv.supabase.co/functions/v1/:splat  200
+
+# Static assets - allow direct access
+/favicon.ico  /favicon.ico  200
+/manifest.json  /manifest.json  200
+/robots.txt  /robots.txt  200
+/sitemap.xml  /sitemap.xml  200
+/assets/*  /assets/:splat  200
+/images/*  /images/:splat  200
+/icons/*  /icons/:splat  200
+
+# Widget embed - allow direct access
+/widget  /widget/index.html  200
+/widget/*  /widget/:splat  200
+
+# React Router SPA fallback - redirect all other requests to index.html
+/*  /index.html  200
+
+# Security headers for all pages
+/*
+  X-Frame-Options: DENY
+  X-XSS-Protection: 1; mode=block
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.stripe.com wss://*.supabase.co; frame-src https://js.stripe.com;

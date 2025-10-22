@@ -32,7 +32,7 @@ export const Hero = () => {
         <div className="inline-flex items-center gap-2 bg-secondary/50 backdrop-blur-sm px-6 py-3 rounded-full mb-8 border border-primary/20 shadow-[var(--shadow-card)]">
           <Sparkles className="w-5 h-5 text-primary animate-pulse" />
           <span className="text-sm font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            Professional AI Chatbot Platform
+            AMROBOT AI
           </span>
         </div>
         
@@ -48,19 +48,19 @@ export const Hero = () => {
           Deploy up to 5 advanced AI-powered chatbots with custom knowledge bases, real-time analytics, and professional customization.
         </p>
 
-        {/* Pricing highlight */}
+        {/* Features highlight */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 text-lg">
           <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
-            <Zap className="w-5 h-5 text-primary" />
-            <span className="font-semibold">£99/month</span>
-          </div>
-          <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
             <img src={logo} alt="AmroBOT AI" className="w-5 h-5" />
-            <span className="font-semibold">5 Chatbots</span>
+            <span className="font-semibold">Deploy Professional Chatbots AI Driven</span>
           </div>
           <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
             <TrendingUp className="w-5 h-5 text-green-500" />
-            <span className="font-semibold">Unlimited Conversations</span>
+            <span className="font-semibold">Seamless Conversation</span>
+          </div>
+          <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
+            <Zap className="w-5 h-5 text-primary" />
+            <span className="font-semibold">Update Regularly</span>
           </div>
         </div>
         

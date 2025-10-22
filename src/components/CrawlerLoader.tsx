@@ -16,7 +16,7 @@ export default function CrawlerLoader() {
   }, []);
 
   return (
-    <div className="relative w-full h-48 flex items-center justify-center overflow-hidden">
+    <div className="relative w-full max-w-2xl mx-auto min-h-[300px] flex items-center justify-center bg-background/50 rounded-xl border border-border/50 p-4 my-4">
       {/* Animated background gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-accent/5 to-primary/5 animate-pulse"></div>
       
@@ -107,22 +107,22 @@ export default function CrawlerLoader() {
       </svg>
 
       {/* Center crawler bot with orbital animation */}
-      <div className="relative z-10 flex flex-col items-center gap-6">
+      <div className="relative z-10 flex flex-col items-center gap-4 sm:gap-6 max-w-full">
         {/* Orbital rings */}
-        <div className="relative w-32 h-32">
+        <div className="relative w-24 h-24 sm:w-32 sm:h-32 flex-shrink-0">
           <div className="absolute inset-0 rounded-full border-2 border-primary/30 animate-ping"></div>
           <div className="absolute inset-2 rounded-full border-2 border-accent/30 animate-ping" style={{ animationDelay: "0.3s" }}></div>
           <div className="absolute inset-4 rounded-full border-2 border-primary/30 animate-ping" style={{ animationDelay: "0.6s" }}></div>
           
           {/* Center globe with rotation */}
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-primary to-accent shadow-2xl flex items-center justify-center animate-pulse">
-              <Globe className="w-8 h-8 text-primary-foreground animate-spin" style={{ animationDuration: "3s" }} />
+            <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-primary to-accent shadow-2xl flex items-center justify-center animate-pulse">
+              <Globe className="w-6 h-6 sm:w-8 sm:h-8 text-primary-foreground animate-spin" style={{ animationDuration: "3s" }} />
               
               {/* Scanning beam effect */}
               <div className="absolute inset-0 rounded-full overflow-hidden">
-                <div 
-                  className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-white/50 to-transparent"
+                <div
+                  className="absolute top-0 left-0 w-full h-0.5 sm:h-1 bg-gradient-to-r from-transparent via-white/50 to-transparent"
                   style={{
                     animation: "scan 2s linear infinite",
                   }}
@@ -146,16 +146,16 @@ export default function CrawlerLoader() {
         {/* Progress text with typing animation */}
         <div className="text-center space-y-2">
           <div className="flex items-center gap-2 justify-center">
-            <span className="text-sm font-medium text-foreground">Crawling website</span>
+            <span className="text-sm font-medium text-foreground">AI-Enhanced Processing</span>
             <div className="flex gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce"></span>
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: "0.1s" }}></span>
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: "0.2s" }}></span>
             </div>
           </div>
-          
+
           {/* Progress bar */}
-          <div className="w-64 h-2 bg-muted rounded-full overflow-hidden shadow-inner">
+          <div className="w-full max-w-xs sm:max-w-sm md:max-w-md h-2 bg-muted rounded-full overflow-hidden shadow-inner">
             <div
               className="h-full bg-gradient-to-r from-primary via-accent to-primary rounded-full transition-all duration-300 relative"
               style={{ width: `${progress}%` }}
@@ -164,8 +164,8 @@ export default function CrawlerLoader() {
             </div>
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            Analyzing content & extracting data
+          <p className="text-xs sm:text-sm text-muted-foreground text-center px-4 max-w-md">
+            Enhanced multimodal content extraction & semantic analysis
           </p>
         </div>
       </div>

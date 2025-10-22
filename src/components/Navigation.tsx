@@ -14,9 +14,6 @@ export const Navigation = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-8">
-          <a href="/#features" className="text-sm font-medium hover:text-primary transition-colors">
-            Features
-          </a>
           <a href="/pricing" className="text-sm font-medium hover:text-primary transition-colors">
             Pricing
           </a>
@@ -29,11 +26,8 @@ export const Navigation = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>
-            Sign In
-          </Button>
           <Button variant="hero" size="sm" onClick={() => navigate("/auth")}>
-            Get Started
+            Sign In
           </Button>
         </div>
       </div>

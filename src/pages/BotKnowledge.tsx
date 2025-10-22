@@ -15,7 +15,7 @@ import {
 import logo from "@/assets/amrobot-logo.png";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import CrawlerLoader from "@/components/CrawlerLoader";
+import AdvancedCrawlerLoader from "@/components/AdvancedCrawlerLoader";
 import {
   Dialog,
   DialogContent,
@@ -594,7 +594,17 @@ export default function BotKnowledge() {
                   {/* Crawling Overlay */}
                   {isCrawling && (
                     <div className="absolute inset-0 bg-background/98 backdrop-blur-md z-10 rounded-lg">
-                      <CrawlerLoader />
+                      <AdvancedCrawlerLoader
+                        websiteUrl={source.source_url}
+                        realTimeData={{
+                          pages_crawled: crawlStats?.pages_crawled || 0,
+                          total_pages: crawlStats?.total_pages || undefined,
+                          current_page: crawlStats?.current_page,
+                          characters_extracted: crawlStats?.characters_extracted || 0,
+                          links_found: crawlStats?.links_found || 0,
+                          processing_time: crawlStats?.processing_time || 0
+                        }}
+                      />
                     </div>
                   )}
 

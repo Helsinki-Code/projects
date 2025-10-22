@@ -1,14 +1,57 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+# robots.txt for AmroBOT AI
+# Domain: amrobotai.com
 
 User-agent: *
+
+# Allow crawling of public pages
 Allow: /
+Allow: /auth
+Allow: /forgot-password
+Allow: /reset-password
+Allow: /pricing
+Allow: /about
+Allow: /contact
+Allow: /terms
+Allow: /privacy
+Allow: /widget
+
+# Disallow private/secure areas
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /bot/
+Disallow: /api/
+Disallow: /supabase/
+
+# Disallow common technical files and directories
+Disallow: /.env
+Disallow: /.git/
+Disallow: /node_modules/
+Disallow: /dist/
+Disallow: /src/
+Disallow: /*.json$
+Disallow: /*.ts$
+Disallow: /*.tsx$
+Disallow: /*.js.map$
+Disallow: /*.css.map$
+
+# Allow access to essential files
+Allow: /favicon.ico
+Allow: /manifest.json
+Allow: /sitemap.xml
+Allow: /robots.txt
+
+# Block common unwanted bots
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: dotbot
+Disallow: /
+
+# Sitemap location
+Sitemap: https://amrobotai.com/sitemap.xml

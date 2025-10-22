@@ -27,38 +27,30 @@ export const CTA = () => {
               Join thousands of businesses using AmroBOT AI for intelligent AI-powered customer support
             </p>
             
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
-              <Button 
-                variant="outline" 
-                size="lg" 
+            <div className="flex justify-center items-center mb-8">
+              <Button
+                variant="outline"
+                size="lg"
                 className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 border-0 group text-lg px-8 py-6 h-auto shadow-xl"
                 onClick={() => window.location.href = '/auth'}
               >
-                Subscribe Now
+                Start Building Now
                 <ArrowRight className="group-hover:translate-x-1 transition-transform" />
-              </Button>
-              <Button 
-                variant="ghost" 
-                size="lg"
-                className="text-primary-foreground hover:bg-primary-foreground/10 border border-primary-foreground/30 text-lg px-8 py-6 h-auto"
-                onClick={() => window.location.href = '/pricing'}
-              >
-                View Pricing
               </Button>
             </div>
 
             <div className="flex flex-wrap justify-center gap-6 text-sm text-primary-foreground/75">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">✓</div>
-                5 AI Chatbots
+                <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">🏢</div>
+                Deploy Professional Chatbots AI Driven
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">✓</div>
-                Unlimited Conversations
+                <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">📈</div>
+                Seamless Conversation
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">✓</div>
-                Cancel Anytime
+                <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">⚡</div>
+                Update Regularly
               </div>
             </div>
           </div>

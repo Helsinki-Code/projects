@@ -47,13 +47,13 @@ serve(async (req) => {
     const { data: feedback } = await supabase
       .from("conversation_feedback")
       .select("rating, conversation_id")
-      .in("conversation_id", conversations?.map(c => c.id) || []);
+      .in("conversation_id", conversations?.map((c: any) => c.id) || []);
 
     // Calculate metrics
-    const widgetLoads = events?.filter(e => e.event_type === "widget_loaded").length || 0;
-    const chatOpens = events?.filter(e => e.event_type === "chat_opened").length || 0;
+    const widgetLoads = events?.filter((e: any) => e.event_type === "widget_loaded").length || 0;
+    const chatOpens = events?.filter((e: any) => e.event_type === "chat_opened").length || 0;
     const totalConversations = conversations?.length || 0;
-    const totalMessages = conversations?.reduce((sum, c) => sum + (c.messages?.length || 0), 0) || 0;
+    const totalMessages = conversations?.reduce((sum: number, c: any) => sum + (c.messages?.length || 0), 0) || 0;
     
     const avgMessagesPerConversation = totalConversations > 0 
       ? (totalMessages / totalConversations).toFixed(2) 
@@ -64,25 +64,25 @@ serve(async (req) => {
       : "0.00";
 
     // Calculate average session duration
-    const sessionEnds = events?.filter(e => e.event_type === "session_ended" && e.duration_ms) || [];
+    const sessionEnds = events?.filter((e: any) => e.event_type === "session_ended" && e.duration_ms) || [];
     const avgSessionDuration = sessionEnds.length > 0
-      ? Math.round(sessionEnds.reduce((sum, e) => sum + (e.duration_ms || 0), 0) / sessionEnds.length)
+      ? Math.round(sessionEnds.reduce((sum: number, e: any) => sum + (e.duration_ms || 0), 0) / sessionEnds.length)
       : 0;
 
     // Calculate average response time
-    const responseEvents = events?.filter(e => e.event_type === "bot_response_time" && e.duration_ms) || [];
+    const responseEvents = events?.filter((e: any) => e.event_type === "bot_response_time" && e.duration_ms) || [];
     const avgResponseTime = responseEvents.length > 0
-      ? Math.round(responseEvents.reduce((sum, e) => sum + (e.duration_ms || 0), 0) / responseEvents.length)
+      ? Math.round(responseEvents.reduce((sum: number, e: any) => sum + (e.duration_ms || 0), 0) / responseEvents.length)
       : 0;
 
     // Calculate satisfaction score
     const avgSatisfaction = feedback && feedback.length > 0
-      ? (feedback.reduce((sum, f) => sum + f.rating, 0) / feedback.length).toFixed(2)
+      ? (feedback.reduce((sum: number, f: any) => sum + f.rating, 0) / feedback.length).toFixed(2)
       : "0.00";
 
     // Get top questions (first user message in conversations)
     const topQuestions = conversations
-      ?.map(c => c.messages?.find((m: any) => m.role === "user")?.content)
+      ?.map((c: any) => c.messages?.find((m: any) => m.role === "user")?.content)
       .filter(Boolean)
       .slice(0, 10) || [];
 

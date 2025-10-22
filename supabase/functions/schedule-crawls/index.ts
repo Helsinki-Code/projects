@@ -49,7 +49,7 @@ serve(async (req) => {
 
     // Trigger crawl for each source
     const crawlResults = await Promise.allSettled(
-      sourcesToCrawl.map(async (source) => {
+      sourcesToCrawl.map(async (source: any) => {
         console.log(`Triggering re-crawl for source ${source.id}: ${source.source_url}`);
         
         // Call crawl-website function
@@ -70,8 +70,8 @@ serve(async (req) => {
       })
     );
 
-    const successful = crawlResults.filter(r => r.status === 'fulfilled').length;
-    const failed = crawlResults.filter(r => r.status === 'rejected').length;
+    const successful = crawlResults.filter((r: any) => r.status === 'fulfilled').length;
+    const failed = crawlResults.filter((r: any) => r.status === 'rejected').length;
 
     console.log(`Re-crawl completed: ${successful} successful, ${failed} failed`);
 
