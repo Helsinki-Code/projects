@@ -1,505 +1,308 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
 import { 
-  Users, Bot, Database, Activity, Settings, Shield, 
-  TrendingUp, MessageSquare, Globe, Zap, Crown, UserCog,
-  BarChart3, Search, Filter, Download, Eye, Trash2, CheckCircle2, LogOut
-} from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import logo from "@/assets/amrobot-logo.png";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+  LogOut, 
+  Users,
+  Calendar,
+  BarChart3,
+  Mail,
+  Clock,
+  Zap
+} from 'lucide-react';
+import { ResourceGenerator } from '@/components/ResourceGenerator';
+import GeneratedArticlesDisplay from '@/components/GeneratedArticlesDisplay';
+import RealTimeAutopilotProgress from '@/components/RealTimeAutopilotProgress';
 
-export default function AdminDashboard() {
+// --- Data Types ---
+interface ContactSubmission {
+  id: string;
+  name: string;
+  email: string;
+  created_at: string;
+  status: string;
+}
+
+interface Meeting {
+  id: string;
+  user_name: string;
+  user_email: string;
+  start_time: string;
+  status: string;
+}
+
+const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [stats, setStats] = useState({
-    totalUsers: 0,
-    totalBots: 0,
-    totalConversations: 0,
-    totalMessages: 0,
-    activeUsers: 0,
-    activeBots: 0,
-  });
-  const [users, setUsers] = useState<any[]>([]);
-  const [chatbots, setChatbots] = useState<any[]>([]);
-  const [conversations, setConversations] = useState<any[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
+  
+  const [isAuthenticated, setIsAuthenticated] = useState(true); // Assume authenticated for now
+  const [recentContacts, setRecentContacts] = useState<ContactSubmission[]>([]);
+  const [upcomingMeetings, setUpcomingMeetings] = useState<Meeting[]>([]);
+  const [stats, setStats] = useState({ newContacts: 0, upcomingMeetings: 0, siteVisitors: 0 });
 
   useEffect(() => {
-    checkAdminAccess();
+    // In a real app, you'd have a proper auth check here
+    // For now, we'll just load the data
+    loadDashboardData();
   }, []);
 
-  useEffect(() => {
-    if (isAdmin) {
-      fetchAllData();
-    }
-  }, [isAdmin]);
-
-  const checkAdminAccess = async () => {
+  const loadDashboardData = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      // Fetch recent contacts
+      const { data: contacts, error: contactsError } = await supabase
+        .from('contact_submissions')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (contactsError) throw contactsError;
+      setRecentContacts(contacts || []);
+      setStats(prev => ({ ...prev, newContacts: contacts?.length || 0 }));
+
+      // Fetch upcoming meetings
+      const { data: meetings, error: meetingsError } = await supabase
+        .from('meeting_bookings')
+        .select(`
+          *,
+          meeting_slots (
+            start_time
+          )
+        `)
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (meetingsError) throw meetingsError;
       
-      if (!user) {
-        navigate("/auth");
-        return;
-      }
+      const formattedMeetings = meetings?.map((m: any) => ({
+        ...m,
+        start_time: m.meeting_slots.start_time,
+      })) || [];
+      setUpcomingMeetings(formattedMeetings);
+      setStats(prev => ({ ...prev, upcomingMeetings: meetings?.length || 0 }));
 
-      const { data: roleData, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("role", "admin")
-        .maybeSingle();
+      // Placeholder for site visitors
+      setStats(prev => ({ ...prev, siteVisitors: 1234 })); // Replace with actual analytics data
 
-      if (error || !roleData) {
-        toast({
-          variant: "destructive",
-          title: "Access Denied",
-          description: "You don't have admin privileges",
-        });
-        navigate("/dashboard");
-        return;
-      }
-
-      setIsAdmin(true);
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error.message,
-      });
-      navigate("/dashboard");
-    }
-  };
-
-  const fetchAllData = async () => {
-    setLoading(true);
-    try {
-      // Fetch all stats
-      const [
-        { count: totalUsers },
-        { count: totalBots },
-        { count: totalConversations },
-        { count: totalMessages },
-        { data: usersData },
-        { data: botsData },
-        { data: conversationsData }
-      ] = await Promise.all([
-        supabase.from("profiles").select("*", { count: "exact", head: true }),
-        supabase.from("chatbots").select("*", { count: "exact", head: true }),
-        supabase.from("conversations").select("*", { count: "exact", head: true }),
-        supabase.from("messages").select("*", { count: "exact", head: true }),
-        supabase.from("profiles").select("*, user_roles(role)").order("created_at", { ascending: false }),
-        supabase.from("chatbots").select("*, profiles(email)").order("created_at", { ascending: false }),
-        supabase.from("conversations").select("*, chatbots(name)").order("created_at", { ascending: false }).limit(50)
-      ]);
-
-      setStats({
-        totalUsers: totalUsers || 0,
-        totalBots: totalBots || 0,
-        totalConversations: totalConversations || 0,
-        totalMessages: totalMessages || 0,
-        activeUsers: usersData?.length || 0,
-        activeBots: botsData?.filter(b => b.status === 'active').length || 0,
-      });
-
-      setUsers(usersData || []);
-      setChatbots(botsData || []);
-      setConversations(conversationsData || []);
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error loading data",
-        description: error.message,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const toggleUserRole = async (userId: string, currentRole: string) => {
-    try {
-      const newRole = currentRole === "admin" ? "user" : "admin";
-      
-      if (newRole === "admin") {
-        await supabase.from("user_roles").insert({ user_id: userId, role: "admin" });
-      } else {
-        await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", "admin");
-      }
-
-      toast({ title: `User role updated to ${newRole}` });
-      fetchAllData();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error updating role",
-        description: error.message,
-      });
-    }
-  };
-
-  const deleteChatbot = async (botId: string) => {
-    if (!confirm("Are you sure you want to delete this chatbot?")) return;
-    
-    try {
-      const { error } = await supabase.from("chatbots").delete().eq("id", botId);
-      if (error) throw error;
-      
-      toast({ title: "Chatbot deleted successfully" });
-      fetchAllData();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error deleting chatbot",
-        description: error.message,
-      });
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await supabase.auth.signOut();
-      navigate("/", { replace: true });
     } catch (error) {
-      console.error("Logout error:", error);
-      navigate("/", { replace: true });
+      console.error('Error loading dashboard data:', error);
+      toast({
+        title: "Error Loading Data",
+        description: "Could not fetch the latest data for the dashboard.",
+        variant: "destructive",
+      });
     }
   };
 
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = user.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         user.full_name?.toLowerCase().includes(searchQuery.toLowerCase());
-    const userRole = user.user_roles?.[0]?.role || "user";
-    const matchesRole = roleFilter === "all" || userRole === roleFilter;
-    return matchesSearch && matchesRole;
-  });
+  const handleLogout = () => {
+    // In a real app, you'd clear the auth token
+    setIsAuthenticated(false);
+    navigate('/');
+  };
 
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-background to-destructive/5 flex items-center justify-center">
-        <Card className="p-8 max-w-md text-center">
-          <Shield className="w-16 h-16 mx-auto mb-4 text-destructive" />
-          <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
-          <p className="text-muted-foreground">Checking admin privileges...</p>
-        </Card>
-      </div>
-    );
-  }
+  const triggerAutopilotGeneration = async () => {
+    try {
+      toast({
+        title: "Starting AI Autopilot",
+        description: "Generating articles with real-time research and AI content creation...",
+      });
+
+      const response = await fetch(`${process.env.REACT_APP_SUPABASE_URL}/functions/v1/autopilot-article-scheduler`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.REACT_APP_SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'execute' })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          toast({
+            title: "Articles Generated Successfully!",
+            description: `Generated ${data.data.successCount} articles out of ${data.data.articlesGenerated} attempted.`,
+          });
+          // Refresh the page to show new articles
+          setTimeout(() => window.location.reload(), 2000);
+        } else {
+          toast({
+            title: "Generation Failed",
+            description: data.error || "Failed to generate articles. Please check the logs.",
+            variant: "destructive",
+          });
+        }
+      } else {
+        const errorText = await response.text();
+        toast({
+          title: "Generation Failed",
+          description: `HTTP ${response.status}: ${errorText}`,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Error triggering autopilot:', error);
+      toast({
+        title: "Generation Failed",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
-      {/* Header */}
-      <header className="border-b border-border/50 bg-card/80 backdrop-blur-xl sticky top-0 z-40">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <img src={logo} alt="AmroBot Logo" className="w-12 h-12" />
-              <div>
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                  Admin Control Center
-                </h1>
-                <p className="text-xs text-muted-foreground">System-wide management & analytics</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-3">
-              <Button variant="outline" onClick={() => navigate("/dashboard")}>
-                <Eye className="w-4 h-4 mr-2" />
-                User View
-              </Button>
-              <Button variant="destructive" size="sm" onClick={handleLogout}>
-                <LogOut className="w-4 h-4 mr-2" />
-                Logout
-              </Button>
-            </div>
-          </div>
+    <div className="min-h-screen bg-gray-100">
+      <header className="bg-white shadow-sm">
+        <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+          <h1 className="text-2xl font-bold text-gray-800">Admin Dashboard</h1>
+          <Button onClick={handleLogout} variant="outline">
+            <LogOut className="w-4 h-4 mr-2" />
+            Logout
+          </Button>
         </div>
       </header>
 
       <main className="container mx-auto px-6 py-8">
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
-          {[
-            { icon: Users, label: "Total Users", value: stats.totalUsers, color: "text-blue-500" },
-            { icon: Bot, label: "Total Bots", value: stats.totalBots, color: "text-purple-500" },
-            { icon: MessageSquare, label: "Conversations", value: stats.totalConversations, color: "text-green-500" },
-            { icon: Activity, label: "Messages", value: stats.totalMessages, color: "text-orange-500" },
-            { icon: Users, label: "Active Users", value: stats.activeUsers, color: "text-cyan-500" },
-            { icon: Zap, label: "Active Bots", value: stats.activeBots, color: "text-pink-500" },
-          ].map((stat, idx) => (
-            <Card key={idx} className="p-6 bg-gradient-to-br from-card via-card to-accent/5 border-border/50 hover:shadow-lg transition-all duration-300">
-              <div className="flex items-center justify-between mb-3">
-                <stat.icon className={`w-5 h-5 ${stat.color}`} />
-                <TrendingUp className="w-4 h-4 text-green-500" />
-              </div>
-              <p className="text-sm text-muted-foreground mb-1">{stat.label}</p>
-              <p className="text-3xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-                {stat.value.toLocaleString()}
-              </p>
-            </Card>
-          ))}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">New Contacts</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.newContacts}</div>
+              <p className="text-xs text-muted-foreground">in the last 7 days</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Upcoming Meetings</CardTitle>
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.upcomingMeetings}</div>
+              <p className="text-xs text-muted-foreground">in the next 7 days</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Site Visitors</CardTitle>
+              <BarChart3 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.siteVisitors}</div>
+              <p className="text-xs text-muted-foreground">in the last 24 hours</p>
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Main Content Tabs */}
-        <Tabs defaultValue="users" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid bg-card border border-border/50 p-1">
-            <TabsTrigger value="users" className="gap-2">
-              <UserCog className="w-4 h-4" />
-              <span className="hidden sm:inline">User Management</span>
-              <span className="sm:hidden">Users</span>
-            </TabsTrigger>
-            <TabsTrigger value="bots" className="gap-2">
-              <Bot className="w-4 h-4" />
-              <span className="hidden sm:inline">Chatbot Oversight</span>
-              <span className="sm:hidden">Bots</span>
-            </TabsTrigger>
-            <TabsTrigger value="conversations" className="gap-2">
-              <MessageSquare className="w-4 h-4" />
-              <span className="hidden sm:inline">Conversations</span>
-              <span className="sm:hidden">Chats</span>
-            </TabsTrigger>
-          </TabsList>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Upcoming Meetings */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Upcoming Meetings</CardTitle>
+              <CardDescription>Here are your next scheduled consultations.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {upcomingMeetings.length > 0 ? (
+                  upcomingMeetings.map(meeting => (
+                    <div key={meeting.id} className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">{meeting.user_name}</p>
+                        <p className="text-sm text-muted-foreground">{meeting.user_email}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-medium flex items-center">
+                          <Clock className="w-3 h-3 mr-1.5" />
+                          {new Date(meeting.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(meeting.start_time).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">No upcoming meetings.</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
 
-          {/* Users Tab */}
-          <TabsContent value="users" className="space-y-4">
-            <Card className="p-6">
-              <div className="flex flex-col sm:flex-row gap-4 mb-6">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search users by email or name..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
-                  />
+          {/* Recent Contacts */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Contacts</CardTitle>
+              <CardDescription>Latest submissions from your contact form.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {recentContacts.length > 0 ? (
+                  recentContacts.map(contact => (
+                    <div key={contact.id} className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">{contact.name}</p>
+                        <p className="text-sm text-muted-foreground">{contact.email}</p>
+                      </div>
+                      <Badge variant={contact.status === 'new' ? 'default' : 'secondary'}>
+                        {contact.status}
+                      </Badge>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">No new contacts.</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="mt-8">
+          <ResourceGenerator />
+        </div>
+        
+        {/* Generated Articles Section */}
+        <div className="mt-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Zap className="w-5 h-5 mr-2 text-blue-500" />
+                AI Autopilot Article Generation
+              </CardTitle>
+              <CardDescription>
+                Automatically generate high-quality, SEO-optimized articles using AI
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center space-x-4">
+                <Button 
+                  onClick={triggerAutopilotGeneration}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                >
+                  <Zap className="w-4 h-4 mr-2" />
+                  Generate Articles Now
+                </Button>
+                <div className="text-sm text-gray-600">
+                  Generates 4-5 articles with real-time research and AI content creation
                 </div>
-                <Select value={roleFilter} onValueChange={setRoleFilter}>
-                  <SelectTrigger className="w-full sm:w-48">
-                    <Filter className="w-4 h-4 mr-2" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Roles</SelectItem>
-                    <SelectItem value="admin">Admins</SelectItem>
-                    <SelectItem value="user">Users</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
-
-              <div className="rounded-lg border border-border/50 overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead>User</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead>Joined</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loading ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                          Loading users...
-                        </TableCell>
-                      </TableRow>
-                    ) : filteredUsers.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                          No users found
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      filteredUsers.map((user) => {
-                        const userRole = user.user_roles?.[0]?.role || "user";
-                        return (
-                          <TableRow key={user.id} className="hover:bg-muted/30">
-                            <TableCell className="font-medium">
-                              {user.full_name || "Anonymous"}
-                            </TableCell>
-                            <TableCell>{user.email}</TableCell>
-                            <TableCell>
-                              <Badge variant={userRole === "admin" ? "default" : "secondary"} className="gap-1">
-                                {userRole === "admin" && <Crown className="w-3 h-3" />}
-                                {userRole}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              {new Date(user.created_at).toLocaleDateString()}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => toggleUserRole(user.id, userRole)}
-                              >
-                                {userRole === "admin" ? "Remove Admin" : "Make Admin"}
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </Card>
-          </TabsContent>
-
-          {/* Chatbots Tab */}
-          <TabsContent value="bots" className="space-y-4">
-            <Card className="p-6">
-              <div className="rounded-lg border border-border/50 overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead>Bot Name</TableHead>
-                      <TableHead>Owner</TableHead>
-                      <TableHead>Model</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loading ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                          Loading chatbots...
-                        </TableCell>
-                      </TableRow>
-                    ) : chatbots.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                          No chatbots found
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      chatbots.map((bot) => (
-                        <TableRow key={bot.id} className="hover:bg-muted/30">
-                          <TableCell className="font-medium">{bot.name}</TableCell>
-                          <TableCell>{bot.profiles?.email || "Unknown"}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{bot.model}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={bot.status === "active" ? "default" : "secondary"}>
-                              {bot.status === "active" && <CheckCircle2 className="w-3 h-3 mr-1" />}
-                              {bot.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            {new Date(bot.created_at).toLocaleDateString()}
-                          </TableCell>
-                          <TableCell className="text-right space-x-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => navigate(`/bot/${bot.id}`)}
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              onClick={() => deleteChatbot(bot.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </Card>
-          </TabsContent>
-
-          {/* Conversations Tab */}
-          <TabsContent value="conversations" className="space-y-4">
-            <Card className="p-6">
-              <div className="rounded-lg border border-border/50 overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead>Chatbot</TableHead>
-                      <TableHead>Session ID</TableHead>
-                      <TableHead>User Email</TableHead>
-                      <TableHead>Started</TableHead>
-                      <TableHead>Last Activity</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loading ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                          Loading conversations...
-                        </TableCell>
-                      </TableRow>
-                    ) : conversations.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                          No conversations found
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      conversations.map((conv) => (
-                        <TableRow key={conv.id} className="hover:bg-muted/30">
-                          <TableCell className="font-medium">
-                            {conv.chatbots?.name || "Unknown Bot"}
-                          </TableCell>
-                          <TableCell>
-                            <code className="text-xs bg-muted px-2 py-1 rounded">
-                              {conv.session_id?.slice(0, 8)}...
-                            </code>
-                          </TableCell>
-                          <TableCell>{conv.user_email || "Anonymous"}</TableCell>
-                          <TableCell>
-                            {new Date(conv.created_at).toLocaleDateString()}
-                          </TableCell>
-                          <TableCell>
-                            {new Date(conv.updated_at).toLocaleString()}
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </Card>
-          </TabsContent>
-        </Tabs>
+            </CardContent>
+          </Card>
+          
+          <div className="mt-6">
+            <GeneratedArticlesDisplay />
+          </div>
+        </div>
+        
+        {/* Real-Time Autonomous AI Generation */}
+        <div className="mt-8">
+          <RealTimeAutopilotProgress />
+        </div>
       </main>
     </div>
   );
-}
+};
+
+export default AdminDashboard;

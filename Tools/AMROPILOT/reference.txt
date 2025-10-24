@@ -1,0 +1,282 @@
+import { GoogleGenAI, Modality } from "@google/genai";
+import { Article } from '../types';
+
+// This function generates the main article content in HTML format, now with search grounding.
+const generateArticleContent = async (keyword: string): Promise<{ htmlContent: string, sources: any[] }> => {
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const prompt = `
+        You are a world-class expert SEO content writer and strategist.
+        Your task is to write a comprehensive, engaging, and SEO-optimized article of at least 3000 words on the topic: "${keyword}".
+
+        Follow these instructions meticulously:
+        1.  **Structure:** The article must be structured with a single \`<h1>\` for the main title. Use multiple \`<h2>\` and \`<h3>\` tags for sections and subsections to create a clear hierarchy. Use \`<p>\`, \`<ul>\`, \`<ol>\`, and \`<li>\` tags for content.
+        2.  **Content Quality:** The content should be well-researched, informative, and provide real value to the reader. It should be written in a professional and authoritative tone. Use your access to Google Search to find the most current and accurate information.
+        3.  **External Links:** Include at least 5 high-authority external links. These links must be from domains with a Domain Authority (DA) of 90 or higher. The links must be contextually relevant and embedded naturally within anchor text using \`<a>\` tags with the \`href\` attribute.
+        4.  **Image Placeholders:** You must include placeholders for one featured image at the beginning of the article (after the h1) and 4-5 inline images throughout the content where they are most relevant. Use the exact format: \`[IMAGE: A detailed, photorealistic description of an image for an AI image generator. This description will also be used as the SEO-rich alt text.]\`. Do not use any other format for image placeholders.
+        5.  **Output Format:** The entire output must be a single block of well-formed HTML. Do not include any text, explanation, or markdown outside of the HTML structure. The HTML should start with \`<h1>\` and end with the final closing tag of your content.
+    `;
+
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: {
+            tools: [{ googleSearch: {} }],
+        },
+    });
+
+    const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    const sources = groundingChunks
+        .map((chunk: any) => chunk.web)
+        .filter(Boolean) // Filter out any undefined/null web properties
+        .map((web: any) => ({ uri: web.uri, title: web.title }))
+        // Remove duplicates based on URI
+        .filter((source, index, self) => 
+            index === self.findIndex((s) => s.uri === source.uri)
+        );
+
+    return { htmlContent: response.text, sources };
+};
+
+// This function generates an image from a prompt and returns it as a base64 string.
+const generateImage = async (prompt: string): Promise<string> => {
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const response = await ai.models.generateImages({
+        model: 'imagen-4.0-generate-001',
+        prompt: prompt,
+        config: {
+          numberOfImages: 1,
+          outputMimeType: 'image/jpeg',
+          aspectRatio: '16:9',
+        },
+    });
+    
+    if (response.generatedImages && response.generatedImages.length > 0) {
+        return response.generatedImages[0].image.imageBytes;
+    }
+    throw new Error('Image generation failed.');
+};
+
+// This function edits an existing image based on a text prompt.
+export const editImage = async (base64ImageData: string, mimeType: string, prompt: string): Promise<string> => {
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image',
+        contents: {
+            parts: [
+                {
+                    inlineData: {
+                        data: base64ImageData,
+                        mimeType: mimeType,
+                    },
+                },
+                {
+                    text: prompt,
+                },
+            ],
+        },
+        config: {
+            responseModalities: [Modality.IMAGE],
+        },
+    });
+
+    for (const part of response.candidates?.[0]?.content?.parts || []) {
+        if (part.inlineData) {
+            return part.inlineData.data;
+        }
+    }
+    throw new Error('Image editing failed to produce a new image.');
+}
+
+// This is the main orchestrator function.
+export const generateFullArticle = async (
+    keyword: string,
+    updateStatus: (status: string) => void
+): Promise<Article> => {
+    updateStatus('Drafting article with the latest info from Google Search... (This may take a few minutes)');
+    const { htmlContent: rawHtmlContent, sources } = await generateArticleContent(keyword);
+
+    updateStatus('Parsing content and finding image prompts...');
+    const imagePrompts: string[] = [];
+    const placeholderRegex = /\[IMAGE: (.*?)\]/g;
+    
+    rawHtmlContent.replace(placeholderRegex, (match, p1) => {
+        imagePrompts.push(p1);
+        return match;
+    });
+
+    if (imagePrompts.length === 0) {
+        throw new Error("No image placeholders were generated in the article content.");
+    }
+    
+    let processedHtmlContent = rawHtmlContent;
+
+    for (let i = 0; i < imagePrompts.length; i++) {
+        const prompt = imagePrompts[i];
+        updateStatus(`Generating image ${i + 1} of ${imagePrompts.length}: "${prompt.substring(0, 50)}..."`);
+        const base64Image = await generateImage(prompt);
+        const imageUrl = `data:image/jpeg;base64,${base64Image}`;
+        // Add a unique ID to each image for editing purposes
+        const imageTag = `<img id="article-image-${i}" src="${imageUrl}" alt="${prompt.replace(/"/g, '&quot;')}" class="my-6 rounded-lg shadow-lg mx-auto cursor-pointer hover:ring-4 hover:ring-brand-primary transition-all duration-200" />`;
+        
+        processedHtmlContent = processedHtmlContent.replace(/\[IMAGE: .*?\]/, imageTag);
+    }
+    
+    updateStatus('Finalizing article...');
+    
+    const titleMatch = processedHtmlContent.match(/<h1>(.*?)<\/h1>/);
+    const title = titleMatch ? titleMatch[1] : 'Generated Article';
+
+    return {
+        title,
+        htmlContent: processedHtmlContent,
+        sources
+    };
+};
+
+
+
+import React, { useState } from 'react';
+
+interface DownloadButtonProps {
+    elementId: string;
+    fileName: string;
+}
+
+declare global {
+    interface Window {
+        jspdf: any;
+        html2canvas: any;
+    }
+}
+
+const DownloadButton: React.FC<DownloadButtonProps> = ({ elementId, fileName }) => {
+    const [isDownloading, setIsDownloading] = useState(false);
+
+    const handleDownload = async () => {
+        const articleElement = document.getElementById(elementId);
+        if (!articleElement) {
+            console.error('Article element not found!');
+            return;
+        }
+
+        // --- Step 1: Capture all geometry before any heavy processing ---
+        // This prevents potential layout shifts from affecting coordinates.
+        const articleRect = articleElement.getBoundingClientRect();
+        const links = Array.from(articleElement.querySelectorAll('a'));
+        const linkData = links.map(link => {
+            return {
+                href: link.getAttribute('href'),
+                rect: link.getBoundingClientRect(),
+            };
+        }).filter(item => item.href && (item.href.startsWith('http') || item.href.startsWith('https')));
+        
+        setIsDownloading(true);
+        
+        try {
+            // --- Step 2: Generate canvas from the HTML element ---
+            const { jsPDF } = window.jspdf;
+            const canvas = await window.html2canvas(articleElement, {
+                scale: 2, // Higher scale for better quality
+                useCORS: true,
+                backgroundColor: '#1e293b' // Match article background from theme
+            });
+
+            // --- Step 3: Setup PDF and add the canvas image across multiple pages ---
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF({
+                orientation: 'p',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            
+            // Calculate the height of the canvas image in the PDF
+            const totalPdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            
+            let heightLeft = totalPdfHeight;
+            let position = 0;
+            let pageCount = 1;
+
+            // Add the first page
+            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, totalPdfHeight);
+            heightLeft -= pageHeight;
+
+            // Add subsequent pages if the content is longer than one page
+            while (heightLeft > 0) {
+                position -= pageHeight; // The image is shifted up for each new page
+                pdf.addPage();
+                pageCount++;
+                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, totalPdfHeight);
+                heightLeft -= pageHeight;
+            }
+
+            // --- Step 4: Add clickable link annotations using the captured geometry ---
+            const scaleFactor = pdfWidth / articleRect.width;
+
+            linkData.forEach(linkInfo => {
+                const linkRect = linkInfo.rect;
+                
+                // Position relative to the article element's top-left corner
+                const relativeTop = linkRect.top - articleRect.top;
+                const relativeLeft = linkRect.left - articleRect.left;
+
+                // Convert pixel coordinates to PDF mm coordinates
+                const linkX = relativeLeft * scaleFactor;
+                const linkY = relativeTop * scaleFactor;
+                const linkWidth = linkRect.width * scaleFactor;
+                const linkHeight = linkRect.height * scaleFactor;
+
+                // Determine which page the link falls on (1-indexed)
+                const pageNum = Math.floor(linkY / pageHeight) + 1;
+                
+                if (pageNum <= pageCount) {
+                    // Calculate the Y position relative to the top of its specific page.
+                    // This is a more robust calculation than using the modulo operator for floats.
+                    const yOnPage = linkY - ((pageNum - 1) * pageHeight);
+                    
+                    // Switch to the correct page to add the link
+                    pdf.setPage(pageNum);
+
+                    // Add the invisible link annotation
+                    pdf.link(linkX, yOnPage, linkWidth, linkHeight, { url: linkInfo.href! });
+                }
+            });
+
+            pdf.save(`${fileName.replace(/\s+/g, '-').toLowerCase()}.pdf`);
+        } catch (error) {
+            console.error("Error generating PDF:", error);
+            alert("Sorry, there was an error generating the PDF. Please try again.");
+        } finally {
+            setIsDownloading(false);
+        }
+    };
+
+    return (
+        <button
+            onClick={handleDownload}
+            disabled={isDownloading}
+            className="fixed bottom-8 right-8 bg-brand-primary text-white font-bold py-3 px-5 rounded-full shadow-lg hover:bg-brand-secondary focus:outline-none focus:ring-4 focus:ring-brand-primary/50 transition-all duration-300 disabled:bg-base-300 disabled:cursor-wait"
+        >
+            {isDownloading ? (
+                <div className="flex items-center">
+                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Downloading...
+                </div>
+            ) : (
+                <div className="flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                    Download PDF
+                </div>
+            )}
+        </button>
+    );
+};
+
+export default DownloadButton;

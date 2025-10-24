@@ -1,0 +1,37 @@
+{
+  "packages": [
+    {
+      "id": "plan_1",
+      "name": "Plan 1",
+      "credits": 10,
+      "bonus_credits": 0,
+      "price": 500.00,
+      "stripe_price_id": "price_1SKFIWG8EcNVoEpv5hCyzaRR"
+    },
+    {
+      "id": "plan_2",
+      "name": "Plan 2",
+      "credits": 20,
+      "bonus_credits": 2,
+      "price": 1000.00,
+      "stripe_price_id": "price_1SKFK0G8EcNVoEpvVaWhtbRT",
+      "is_popular": true
+    },
+    {
+      "id": "plan_3",
+      "name": "Plan 3",
+      "credits": 50,
+      "bonus_credits": 8,
+      "price": 2500.00,
+      "stripe_price_id": "price_1SKFKgG8EcNVoEpvcQP6MS05"
+    },
+    {
+      "id": "plan_4",
+      "name": "Plan 4",
+      "credits": 100,
+      "bonus_credits": 20,
+      "price": 5000.00,
+      "stripe_price_id": "price_1SKFLGG8EcNVoEpvSoGH6SPP"
+    }
+  ]
+}

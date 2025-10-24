@@ -1,254 +1,444 @@
-import { Navigation } from "@/components/Navigation";
-import { Card } from "@/components/ui/card";
-import { Mail, Phone, MapPin, Linkedin, Clock, MessageSquare } from "lucide-react";
-import logo from "@/assets/amrobot-logo.png";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { 
+  Mail, 
+  Phone, 
+  MapPin, 
+  Calendar, 
+  Clock,
+  Send,
+  CheckCircle
+} from "lucide-react";
+import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
+import { MeetingBookingModal } from "@/components/MeetingBookingModal";
 
-export default function Contact() {
+const Contact = () => {
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    company: "",
+    phone: "",
+    service: "",
+    budget: "",
+    message: ""
+  });
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleBookingComplete = (booking: any) => {
+    toast({
+      title: "Meeting Scheduled!",
+      description: `Your consultation has been scheduled successfully. We'll send you a confirmation email shortly.`,
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      // Show immediate loading feedback
+      const loadingToast = toast({
+        title: "Sending your message...",
+        description: "Please wait while we process your inquiry.",
+      });
+
+      // Use the new contact-handler function
+      const { data, error } = await supabase.functions.invoke('contact-handler', {
+        body: formData
+      });
+
+      if (error) throw error;
+
+      // Show success with detailed feedback
+      toast({
+        title: "✅ Message Sent Successfully!",
+        description: data.userAcknowledgmentSent 
+          ? "Check your email for confirmation. We'll respond within 24 hours!"
+          : "Your message has been received. We'll get back to you within 24 hours.",
+      });
+
+      // Show additional confirmation if both emails were sent
+      if (data.adminAlertSent && data.userAcknowledgmentSent) {
+        setTimeout(() => {
+          toast({
+            title: "📧 Emails Sent Successfully!",
+            description: `Admin notified ✅ | Confirmation sent to you ✅ | From: ${data.from}`,
+          });
+        }, 1000);
+      }
+
+      // Reset form
+      setFormData({
+        name: "",
+        email: "",
+        company: "",
+        phone: "",
+        service: "",
+        budget: "",
+        message: ""
+      });
+    } catch (error: any) {
+      console.error('Contact form submission error:', error);
+      toast({
+        title: "❌ Error Sending Message",
+        description: error.message || "Please try again or contact us directly at info@agentic-ai.ltd",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const contactInfo = [
+    {
+      icon: Mail,
+      title: "Email",
+      content: "info@agentic-ai.ltd",
+      description: "Get in touch for project inquiries"
+    },
+    {
+      icon: Phone,
+      title: "Phone",
+      content: "+44 7771 970567",
+      description: "Call us for immediate assistance"
+    },
+    {
+      icon: Phone,
+      title: "Emergency Contact",
+      content: "+44 (0) 1892 529563",
+      description: "24/7 emergency support line"
+    },
+    {
+      icon: MapPin,
+      title: "Location",
+      content: "Tunbridge Wells, Kent, UK",
+      description: "Based in the heart of Kent"
+    }
+  ];
+
+  const services = [
+    "Custom AI Development",
+    "AI Agent & Automation",
+    "Specialized AI Solutions",
+    "Industry-Specific AI",
+    "AI Consulting & Support",
+    "Enterprise RAG Implementation",
+    "Other"
+  ];
+
+  const budgetRanges = [
+    "Under £10,000",
+    "£10,000 - £25,000",
+    "£25,000 - £50,000",
+    "£50,000 - £100,000",
+    "£100,000+",
+    "Prefer to discuss"
+  ];
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+    <div className="min-h-screen bg-background">
       <Navigation />
-      
-      <main className="container mx-auto px-4 py-24">
-        {/* Header */}
-        <div className="text-center mb-16 animate-fade-in">
-          <h1 className="text-5xl md:text-6xl font-black mb-6">
-            Get in <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Touch</span>
+      {/* Hero Section */}
+      <section className="relative py-24 px-4">
+        <div className="absolute inset-0 bg-gradient-hero opacity-10" />
+        <div className="container mx-auto text-center relative z-10">
+          <h1 className="text-5xl md:text-6xl font-heading font-bold mb-6">
+            <span className="bg-gradient-primary bg-clip-text text-transparent">
+              Get In Touch
+            </span>
           </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            We're here to help you transform your customer engagement with AI-powered chatbots
+          <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-8">
+            Ready to transform your business with AI? Let's discuss your project 
+            and explore how we can help achieve your goals.
           </p>
         </div>
+      </section>
 
-        <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12">
-          {/* Contact Information */}
-          <div className="space-y-8">
-            <div>
-              <h2 className="text-3xl font-bold mb-6">Contact Information</h2>
-              <p className="text-muted-foreground mb-8">
-                Have questions? Our team is ready to assist you with any inquiries about AmroBot.
-              </p>
-            </div>
-
-            <Card className="p-6 bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all group">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Mail className="w-6 h-6 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-bold mb-1">Email</h3>
-                  <a 
-                    href="mailto:info@agentic-ai.ltd" 
-                    className="text-primary hover:text-accent transition-colors"
-                  >
-                    info@agentic-ai.ltd
-                  </a>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Get in touch for project inquiries
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="p-6 bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all group">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-accent/20 to-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Phone className="w-6 h-6 text-accent" />
-                </div>
-                <div>
-                  <h3 className="font-bold mb-1">Phone</h3>
-                  <a 
-                    href="tel:+447771970567" 
-                    className="text-primary hover:text-accent transition-colors"
-                  >
-                    +44 7771 970567
-                  </a>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Call us for immediate assistance
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="p-6 bg-card/50 backdrop-blur-sm border-border/50 hover:border-destructive/50 transition-all group">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-destructive/20 to-orange-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <MessageSquare className="w-6 h-6 text-destructive" />
-                </div>
-                <div>
-                  <h3 className="font-bold mb-1">Emergency Contact</h3>
-                  <a 
-                    href="tel:+4401892529563" 
-                    className="text-primary hover:text-accent transition-colors"
-                  >
-                    +44 (0) 1892 529563
-                  </a>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    24/7 emergency support line
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="p-6 bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all group">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500/20 to-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <MapPin className="w-6 h-6 text-green-500" />
-                </div>
-                <div>
-                  <h3 className="font-bold mb-1">Location</h3>
-                  <p className="text-foreground">
-                    Tunbridge Wells, Kent, UK
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Based in the heart of Kent
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="p-6 bg-card/50 backdrop-blur-sm border-border/50 hover:border-[#0077B5]/50 transition-all group">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0077B5]/20 to-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Linkedin className="w-6 h-6 text-[#0077B5]" />
-                </div>
-                <div>
-                  <h3 className="font-bold mb-1">LinkedIn</h3>
-                  <a 
-                    href="https://www.linkedin.com/company/agentic-ai-ltd" 
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:text-accent transition-colors"
-                  >
-                    Agentic AI Ltd
-                  </a>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Connect with us professionally
-                  </p>
-                </div>
-              </div>
-            </Card>
-          </div>
-
-          {/* Business Hours & Additional Info */}
-          <div className="space-y-8">
-            <Card className="p-8 bg-gradient-to-br from-primary/5 via-card to-accent/5 border-border/50">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                  <Clock className="w-6 h-6 text-primary-foreground" />
-                </div>
-                <h2 className="text-2xl font-bold">Business Hours</h2>
-              </div>
-              
-              <div className="space-y-3">
-                <div className="flex justify-between py-2 border-b border-border/50">
-                  <span className="font-medium">Monday - Friday</span>
-                  <span className="text-muted-foreground">9:00 AM - 6:00 PM</span>
-                </div>
-                <div className="flex justify-between py-2 border-b border-border/50">
-                  <span className="font-medium">Saturday</span>
-                  <span className="text-muted-foreground">10:00 AM - 4:00 PM</span>
-                </div>
-                <div className="flex justify-between py-2">
-                  <span className="font-medium">Sunday</span>
-                  <span className="text-muted-foreground">Closed</span>
-                </div>
-              </div>
-
-              <div className="mt-6 p-4 rounded-lg bg-destructive/10 border border-destructive/20">
-                <p className="text-sm font-semibold text-destructive mb-1">
-                  Emergency Support Available 24/7
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  For urgent issues, call our emergency line anytime
-                </p>
-              </div>
-            </Card>
-
-            <Card className="p-8 bg-card/50 backdrop-blur-sm border-border/50">
-              <h3 className="text-xl font-bold mb-4">About Agentic AI Ltd</h3>
-              <p className="text-muted-foreground mb-4">
-                We are a leading AI solutions provider specializing in intelligent automation 
-                and customer engagement technologies. AmroBot is our flagship product, designed 
-                to help businesses leverage the power of AI-driven conversations.
-              </p>
-              <p className="text-muted-foreground">
-                Our team of experts is dedicated to providing cutting-edge AI solutions that 
-                drive real business results. Whether you're a small startup or a large enterprise, 
-                we have the tools and expertise to help you succeed.
-              </p>
-            </Card>
-
-            <Card className="p-8 bg-gradient-to-br from-accent/5 to-card border-border/50">
-              <h3 className="text-xl font-bold mb-4">Quick Response Promise</h3>
-              <ul className="space-y-3">
-                <li className="flex items-start gap-3">
-                  <div className="w-2 h-2 bg-primary rounded-full mt-2" />
-                  <div>
-                    <p className="font-medium">Email Inquiries</p>
-                    <p className="text-sm text-muted-foreground">Response within 24 hours</p>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="w-2 h-2 bg-accent rounded-full mt-2" />
-                  <div>
-                    <p className="font-medium">Phone Support</p>
-                    <p className="text-sm text-muted-foreground">Immediate assistance during business hours</p>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="w-2 h-2 bg-destructive rounded-full mt-2" />
-                  <div>
-                    <p className="font-medium">Emergency Support</p>
-                    <p className="text-sm text-muted-foreground">Available 24/7 for critical issues</p>
-                  </div>
-                </li>
-              </ul>
-            </Card>
-          </div>
-        </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-border py-12 px-4 mt-20">
+      {/* Contact Information */}
+      <section className="py-16 px-4">
         <div className="container mx-auto">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <img src={logo} alt="AmroBot Logo" className="w-10 h-10" />
-                <h3 className="font-bold text-xl">AmroBot</h3>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                By Agentic AI Ltd<br />
-                Tunbridge Wells, Kent, UK
-              </p>
-            </div>
-            <div>
-              <h3 className="font-bold mb-4">Product</h3>
-              <div className="space-y-2">
-                <a href="/pricing" className="block text-sm text-muted-foreground hover:text-primary">Pricing</a>
-                <a href="/about" className="block text-sm text-muted-foreground hover:text-primary">About</a>
-              </div>
-            </div>
-            <div>
-              <h3 className="font-bold mb-4">Legal</h3>
-              <div className="space-y-2">
-                <a href="/terms" className="block text-sm text-muted-foreground hover:text-primary">Terms</a>
-                <a href="/privacy" className="block text-sm text-muted-foreground hover:text-primary">Privacy</a>
-              </div>
-            </div>
-            <div>
-              <h3 className="font-bold mb-4">Contact</h3>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <a href="/contact" className="block hover:text-primary">Get in Touch</a>
-                <a href="mailto:info@agentic-ai.ltd" className="block hover:text-primary">info@agentic-ai.ltd</a>
-              </div>
-            </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+            {contactInfo.map((info, index) => (
+              <Card key={index} className="bg-card/50 backdrop-blur-sm border-primary/20 text-center">
+                <CardContent className="p-6">
+                  <div className="w-12 h-12 bg-gradient-primary rounded-lg mx-auto mb-4 flex items-center justify-center">
+                    <info.icon className="h-6 w-6 text-white" />
+                  </div>
+                  <h3 className="font-heading font-bold mb-2">{info.title}</h3>
+                  <p className="font-medium mb-1">{info.content}</p>
+                  <p className="text-muted-foreground text-sm">{info.description}</p>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-          <div className="text-center text-sm text-muted-foreground border-t border-border pt-8">
-            <p>© 2025 AmroBot by Agentic AI Ltd. All rights reserved.</p>
+
+          <div className="grid lg:grid-cols-2 gap-12">
+            {/* Contact Form */}
+            <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+              <CardHeader>
+                <CardTitle className="text-2xl">Send Us a Message</CardTitle>
+                <p className="text-muted-foreground">
+                  Fill out the form below and we'll get back to you within 24 hours.
+                </p>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name">Full Name *</Label>
+                      <Input
+                        id="name"
+                        value={formData.name}
+                        onChange={(e) => handleInputChange("name", e.target.value)}
+                        required
+                        placeholder="Your full name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="email">Email Address *</Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => handleInputChange("email", e.target.value)}
+                        required
+                        placeholder="your@email.com"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="company">Company</Label>
+                      <Input
+                        id="company"
+                        value={formData.company}
+                        onChange={(e) => handleInputChange("company", e.target.value)}
+                        placeholder="Your company name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="phone">Phone Number</Label>
+                      <Input
+                        id="phone"
+                        value={formData.phone}
+                        onChange={(e) => handleInputChange("phone", e.target.value)}
+                        placeholder="+44 XXXX XXXXXX"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="service">Service Interest</Label>
+                      <Select value={formData.service} onValueChange={(value) => handleInputChange("service", value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a service" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {services.map((service) => (
+                            <SelectItem key={service} value={service}>
+                              {service}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="budget">Project Budget</Label>
+                      <Select value={formData.budget} onValueChange={(value) => handleInputChange("budget", value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select budget range" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {budgetRanges.map((range) => (
+                            <SelectItem key={range} value={range}>
+                              {range}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="message">Project Details *</Label>
+                    <Textarea
+                      id="message"
+                      value={formData.message}
+                      onChange={(e) => handleInputChange("message", e.target.value)}
+                      required
+                      rows={5}
+                      placeholder="Tell us about your project, challenges, and goals..."
+                    />
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full bg-gradient-primary hover:opacity-90" 
+                    size="lg"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="animate-spin h-4 w-4 mr-2 border-2 border-white border-t-transparent rounded-full" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4 mr-2" />
+                        Send Message
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Additional Information */}
+            <div className="space-y-8">
+              {/* Quick Consultation */}
+              <Card className="bg-gradient-primary/5 border-primary/20">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Calendar className="h-5 w-5" />
+                    Schedule a Free Consultation
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground mb-4">
+                    Book a consultation to discuss your AI needs and get expert advice.
+                  </p>
+                  <MeetingBookingModal
+                    triggerText="Schedule Consultation"
+                    triggerVariant="default"
+                    serviceType="consultation"
+                    onBookingComplete={handleBookingComplete}
+                    className="w-full bg-gradient-primary hover:opacity-90"
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Response Time */}
+              <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Clock className="h-5 w-5 text-primary" />
+                    <h3 className="font-heading font-bold">Response Time</h3>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <span className="text-sm">Email inquiries: Within 4 hours</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <span className="text-sm">Phone calls: Same day</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <span className="text-sm">Emergency support: 24/7</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* What to Expect */}
+              <Card className="bg-card/50 backdrop-blur-sm border-primary/20">
+                <CardHeader>
+                  <CardTitle>What Happens Next?</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex gap-3">
+                      <div className="w-6 h-6 bg-gradient-primary rounded-full flex items-center justify-center text-white text-sm font-bold">
+                        1
+                      </div>
+                      <div>
+                        <p className="font-medium">Initial Review</p>
+                        <p className="text-sm text-muted-foreground">We'll review your requirements and prepare for our call</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <div className="w-6 h-6 bg-gradient-primary rounded-full flex items-center justify-center text-white text-sm font-bold">
+                        2
+                      </div>
+                      <div>
+                        <p className="font-medium">Discovery Call</p>
+                        <p className="text-sm text-muted-foreground">30-minute consultation to understand your needs</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <div className="w-6 h-6 bg-gradient-primary rounded-full flex items-center justify-center text-white text-sm font-bold">
+                        3
+                      </div>
+                      <div>
+                        <p className="font-medium">Custom Proposal</p>
+                        <p className="text-sm text-muted-foreground">Tailored solution with timeline and investment</p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
-      </footer>
+      </section>
+
+      {/* FAQ Section */}
+      <section className="py-16 px-4 bg-muted/30">
+        <div className="container mx-auto text-center">
+          <h2 className="text-4xl font-heading font-bold mb-12">
+            <span className="bg-gradient-primary bg-clip-text text-transparent">
+              Frequently Asked Questions
+            </span>
+          </h2>
+          
+          <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            {[
+              {
+                question: "How long does a typical AI project take?",
+                answer: "Most projects take 4-12 weeks, depending on complexity and scope."
+              },
+              {
+                question: "Do you provide ongoing support?",
+                answer: "Yes, we offer 24/7 monitoring and support packages for all deployed solutions."
+              },
+              {
+                question: "What industries do you work with?",
+                answer: "We work across all industries including finance, healthcare, retail, and manufacturing."
+              },
+              {
+                question: "Can you integrate with existing systems?",
+                answer: "Absolutely! We specialize in seamless integration with your current technology stack."
+              }
+            ].map((faq, index) => (
+              <Card key={index} className="bg-card/50 backdrop-blur-sm border-primary/20 text-left">
+                <CardContent className="p-6">
+                  <h3 className="font-heading font-bold mb-2">{faq.question}</h3>
+                  <p className="text-muted-foreground text-sm">{faq.answer}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+      <Footer />
     </div>
   );
-}
+};
+
+export default Contact;

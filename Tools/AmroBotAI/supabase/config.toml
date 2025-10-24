@@ -1,0 +1,28 @@
+project_id = "rtwbvyjnyosxerrcrlkh"
+
+[functions.track-event]
+verify_jwt = false
+
+[functions.crawl-website]
+verify_jwt = false
+
+[functions.schedule-crawls]
+verify_jwt = false
+
+[functions.analytics-aggregation]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.check-subscription]
+verify_jwt = false
+
+[functions.customer-portal]
+verify_jwt = false
+
+[functions.chat]
+verify_jwt = false

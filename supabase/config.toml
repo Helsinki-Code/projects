@@ -1,28 +1,19 @@
-project_id = "rtwbvyjnyosxerrcrlkh"
+project_id = "jdbqecrmegeykvpqyrtk"
 
-[functions.track-event]
+[functions.keyword-research-agent]
 verify_jwt = false
 
-[functions.crawl-website]
+[functions.serp-analysis-agent]
 verify_jwt = false
 
-[functions.schedule-crawls]
+[functions.content-generator-agent]
 verify_jwt = false
 
-[functions.analytics-aggregation]
+[functions.image-generator-agent]
 verify_jwt = false
 
-[functions.stripe-webhook]
+[functions.admin-auth]
 verify_jwt = false
 
-[functions.create-checkout]
-verify_jwt = false
-
-[functions.check-subscription]
-verify_jwt = false
-
-[functions.customer-portal]
-verify_jwt = false
-
-[functions.chat]
+[functions.newsletter-subscription]
 verify_jwt = false

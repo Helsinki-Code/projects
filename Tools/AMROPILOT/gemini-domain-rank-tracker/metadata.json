@@ -1,0 +1,5 @@
+{
+  "name": "Gemini Domain Rank Tracker",
+  "description": "An application that uses the Gemini API with Google Search grounding to dynamically track the search engine ranking of a domain for a specific keyword in real-time.",
+  "requestFramePermissions": []
+}

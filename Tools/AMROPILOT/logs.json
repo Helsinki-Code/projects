@@ -1,0 +1,864 @@
+[
+  {
+    "protoPayload": {
+      "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+      "authenticationInfo": {
+        "principalEmail": "service-335311701337@gcf-admin-robot.iam.gserviceaccount.com"
+      },
+      "requestMetadata": {
+        "requestAttributes": {
+          "time": "2025-10-16T07:14:35.590053Z",
+          "auth": {}
+        },
+        "destinationAttributes": {}
+      },
+      "serviceName": "run.googleapis.com",
+      "methodName": "google.cloud.serverless.internal.InternalServices.ReplaceInternalService",
+      "authorizationInfo": [
+        {
+          "resource": "namespaces/amropilot-ai/services/crawlwebsite",
+          "permission": "run.services.update",
+          "granted": true,
+          "resourceAttributes": {},
+          "permissionType": "ADMIN_WRITE"
+        },
+        {
+          "resource": "namespaces/amropilot-ai/services/crawlwebsite",
+          "permission": "run.services.update",
+          "granted": true,
+          "resourceAttributes": {
+            "service": "run.googleapis.com/",
+            "name": "namespaces/amropilot-ai/services/crawlwebsite",
+            "type": "run.googleapis.com/Service"
+          },
+          "permissionType": "ADMIN_WRITE"
+        }
+      ],
+      "resourceName": "namespaces/amropilot-ai/services/crawlwebsite",
+      "resourceLocation": {
+        "currentLocations": [
+          "us-central1"
+        ]
+      }
+    },
+    "insertId": "-4f490xdjqyo",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "location": "us-central1",
+        "project_id": "amropilot-ai",
+        "revision_name": "",
+        "service_name": "crawlwebsite",
+        "configuration_name": ""
+      }
+    },
+    "timestamp": "2025-10-16T07:14:35.394073Z",
+    "severity": "NOTICE",
+    "logName": "projects/amropilot-ai/logs/cloudaudit.googleapis.com%2Factivity",
+    "receiveTimestamp": "2025-10-16T07:14:36.254656812Z"
+  },
+  {
+    "protoPayload": {
+      "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+      "authenticationInfo": {
+        "principalEmail": "service-335311701337@gcf-admin-robot.iam.gserviceaccount.com"
+      },
+      "requestMetadata": {
+        "requestAttributes": {
+          "time": "2025-10-16T07:15:27.131311Z",
+          "auth": {}
+        },
+        "destinationAttributes": {}
+      },
+      "serviceName": "run.googleapis.com",
+      "methodName": "google.cloud.serverless.internal.InternalServices.ReplaceInternalService",
+      "authorizationInfo": [
+        {
+          "resource": "namespaces/amropilot-ai/services/crawlwebsite",
+          "permission": "run.services.update",
+          "granted": true,
+          "resourceAttributes": {},
+          "permissionType": "ADMIN_WRITE"
+        },
+        {
+          "resource": "namespaces/amropilot-ai/services/crawlwebsite",
+          "permission": "run.services.update",
+          "granted": true,
+          "resourceAttributes": {
+            "service": "run.googleapis.com/",
+            "name": "namespaces/amropilot-ai/services/crawlwebsite",
+            "type": "run.googleapis.com/Service"
+          },
+          "permissionType": "ADMIN_WRITE"
+        }
+      ],
+      "resourceName": "namespaces/amropilot-ai/services/crawlwebsite",
+      "resourceLocation": {
+        "currentLocations": [
+          "us-central1"
+        ]
+      }
+    },
+    "insertId": "-t34wsce16u2c",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "service_name": "crawlwebsite",
+        "revision_name": "",
+        "configuration_name": "",
+        "location": "us-central1",
+        "project_id": "amropilot-ai"
+      }
+    },
+    "timestamp": "2025-10-16T07:15:26.967635Z",
+    "severity": "NOTICE",
+    "logName": "projects/amropilot-ai/logs/cloudaudit.googleapis.com%2Factivity",
+    "receiveTimestamp": "2025-10-16T07:15:27.540181456Z"
+  },
+  {
+    "textPayload": "Starting new instance. Reason: DEPLOYMENT_ROLLOUT - Instance started due to traffic shifting between revisions due to deployment, traffic split adjustment, or deployment health check.",
+    "insertId": "68f09b9400043672a20ff00a",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "revision_name": "crawlwebsite-00017-kal",
+        "configuration_name": "crawlwebsite",
+        "project_id": "amropilot-ai",
+        "service_name": "crawlwebsite",
+        "location": "us-central1"
+      }
+    },
+    "timestamp": "2025-10-16T07:15:32.276082Z",
+    "severity": "INFO",
+    "labels": {
+      "scaling_reason": "DEPLOYMENT_ROLLOUT",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "goog-managed-by": "cloudfunctions",
+      "deployment-callable": "true",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fvarlog%2Fsystem",
+    "receiveTimestamp": "2025-10-16T07:15:32.280655121Z"
+  },
+  {
+    "textPayload": "Default STARTUP TCP probe succeeded after 1 attempt for container \"worker\" on port 8080.",
+    "insertId": "68f09b96000c22afacd24e26",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "service_name": "crawlwebsite",
+        "location": "us-central1",
+        "configuration_name": "crawlwebsite",
+        "project_id": "amropilot-ai",
+        "revision_name": "crawlwebsite-00017-kal"
+      }
+    },
+    "timestamp": "2025-10-16T07:15:34.795311Z",
+    "severity": "INFO",
+    "labels": {
+      "run.googleapis.com/base_image_versions": "us-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22:nodejs22_20251005_22_20_0_RC00",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03",
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "deployment-callable": "true",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "goog-managed-by": "cloudfunctions"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fvarlog%2Fsystem",
+    "receiveTimestamp": "2025-10-16T07:15:34.945228318Z"
+  },
+  {
+    "protoPayload": {
+      "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+      "status": {
+        "message": "Ready condition status changed to True for Revision crawlwebsite-00017-kal with message: Deploying revision succeeded in 7.66s."
+      },
+      "serviceName": "run.googleapis.com",
+      "methodName": "/InternalServices.ReplaceInternalService",
+      "resourceName": "namespaces/amropilot-ai/revisions/crawlwebsite-00017-kal",
+      "response": {
+        "metadata": {
+          "name": "crawlwebsite-00017-kal",
+          "namespace": "335311701337",
+          "selfLink": "/apis/serving.knative.dev/v1/namespaces/335311701337/revisions/crawlwebsite-00017-kal",
+          "uid": "73b31dbe-853a-4367-8834-ec72043847fd",
+          "resourceVersion": "AAZBQWIayb8",
+          "generation": 1,
+          "creationTimestamp": "2025-10-16T07:15:27.208406Z",
+          "labels": {
+            "goog-drz-cloudfunctions-location": "us-central1",
+            "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+            "goog-drz-cloudfunctions-id": "crawlwebsite",
+            "deployment-callable": "true",
+            "serving.knative.dev/configuration": "crawlwebsite",
+            "serving.knative.dev/configurationGeneration": "17",
+            "serving.knative.dev/service": "crawlwebsite",
+            "serving.knative.dev/serviceUid": "fc3b1327-73b5-4798-90fe-e10b008cfeb7",
+            "goog-managed-by": "cloudfunctions",
+            "goog-cloudfunctions-runtime": "nodejs22",
+            "cloud.googleapis.com/location": "us-central1",
+            "serving.knative.dev/route": "crawlwebsite",
+            "run.googleapis.com/startupProbeType": "Default"
+          },
+          "annotations": {
+            "autoscaling.knative.dev/maxScale": "1",
+            "run.googleapis.com/client-name": "cli-firebase",
+            "cloudfunctions.googleapis.com/trigger-type": "HTTP_TRIGGER",
+            "run.googleapis.com/secrets": "secret-def0fe5f-41a5-324f-a38a-bb7543887e53:projects/amropilot-ai/secrets/FIRECRAWL_API_KEY",
+            "serving.knative.dev/creator": "service-335311701337@gcf-admin-robot.iam.gserviceaccount.com",
+            "run.googleapis.com/build-source-location": "{\"worker\":\"gs://gcf-v2-sources-335311701337-us-central1/crawlWebsite/function-source.zip#1760598875934568\"}",
+            "run.googleapis.com/build-id": "{\"worker\":\"fc582e5c-005e-4e46-8d49-d44facc9e623\"}",
+            "run.googleapis.com/build-function-target": "{\"worker\":\"crawlWebsite\"}",
+            "run.googleapis.com/operation-id": "8375304c-7499-452a-ac55-a8b284310dde",
+            "run.googleapis.com/startup-cpu-boost": "true",
+            "run.googleapis.com/base-images": "{\"worker\":\"us-central1-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22\"}"
+          },
+          "ownerReferences": [
+            {
+              "kind": "Configuration",
+              "name": "crawlwebsite",
+              "uid": "f2cb5a05-57c1-479b-bee6-4344b3f27d72",
+              "apiVersion": "serving.knative.dev/v1",
+              "controller": true,
+              "blockOwnerDeletion": true
+            }
+          ]
+        },
+        "apiVersion": "serving.knative.dev/v1",
+        "kind": "Revision",
+        "spec": {
+          "containerConcurrency": 80,
+          "timeoutSeconds": 60,
+          "serviceAccountName": "335311701337-compute@developer.gserviceaccount.com",
+          "containers": [
+            {
+              "name": "worker",
+              "image": "us-central1-docker.pkg.dev/amropilot-ai/gcf-artifacts/amropilot--ai__us--central1__crawl_website@sha256:950e2365a221390b5c3eac179d631d97fcba2e7dd802d9ae644c6b30152d2362",
+              "ports": [
+                {
+                  "name": "http1",
+                  "containerPort": 8080
+                }
+              ],
+              "env": [
+                {
+                  "name": "FIREBASE_CONFIG",
+                  "value": "{\"projectId\":\"amropilot-ai\",\"storageBucket\":\"amropilot-ai.firebasestorage.app\"}"
+                },
+                {
+                  "name": "GCLOUD_PROJECT",
+                  "value": "amropilot-ai"
+                },
+                {
+                  "name": "EVENTARC_CLOUD_EVENT_SOURCE",
+                  "value": "projects/amropilot-ai/locations/us-central1/services/crawlWebsite"
+                },
+                {
+                  "name": "FUNCTION_TARGET",
+                  "value": "crawlWebsite"
+                },
+                {
+                  "name": "LOG_EXECUTION_ID",
+                  "value": "true"
+                },
+                {
+                  "name": "FUNCTION_SIGNATURE_TYPE",
+                  "value": "http"
+                },
+                {
+                  "name": "FIRECRAWL_API_KEY",
+                  "valueFrom": {
+                    "secretKeyRef": {
+                      "key": "4",
+                      "name": "secret-def0fe5f-41a5-324f-a38a-bb7543887e53"
+                    }
+                  }
+                }
+              ],
+              "resources": {
+                "limits": {
+                  "cpu": "1",
+                  "memory": "256Mi"
+                }
+              },
+              "startupProbe": {
+                "timeoutSeconds": 240,
+                "periodSeconds": 240,
+                "failureThreshold": 1,
+                "tcpSocket": {
+                  "port": 8080
+                }
+              }
+            }
+          ],
+          "runtimeClassName": "run.googleapis.com/linux-base-image-update"
+        },
+        "status": {
+          "observedGeneration": 1,
+          "conditions": [
+            {
+              "type": "Ready",
+              "status": "True",
+              "message": "Deploying revision succeeded in 7.66s.",
+              "lastTransitionTime": "2025-10-16T07:15:34.866367Z"
+            },
+            {
+              "type": "ContainerHealthy",
+              "status": "True",
+              "message": "Containers became healthy in 2.3s.",
+              "lastTransitionTime": "2025-10-16T07:15:34.809360Z"
+            },
+            {
+              "type": "ContainerReady",
+              "status": "True",
+              "message": "Container image import completed in 2.49s.",
+              "lastTransitionTime": "2025-10-16T07:15:30.456886Z"
+            },
+            {
+              "type": "ResourcesAvailable",
+              "status": "True",
+              "message": "Provisioning imported containers completed in 1.7s. Checking container health. This will wait for up to 4m for the configured startup probe, including an initial delay of 0s.",
+              "lastTransitionTime": "2025-10-16T07:15:32.163376Z"
+            }
+          ],
+          "logUrl": "https://console.cloud.google.com/logs/viewer?project=amropilot-ai&resource=cloud_run_revision/service_name/crawlwebsite/revision_name/crawlwebsite-00017-kal&advancedFilter=resource.type%3D%22cloud_run_revision%22%0Aresource.labels.service_name%3D%22crawlwebsite%22%0Aresource.labels.revision_name%3D%22crawlwebsite-00017-kal%22",
+          "imageDigest": "us-central1-docker.pkg.dev/amropilot-ai/gcf-artifacts/amropilot--ai__us--central1__crawl_website@sha256:950e2365a221390b5c3eac179d631d97fcba2e7dd802d9ae644c6b30152d2362",
+          "containerStatuses": [
+            {
+              "name": "worker",
+              "imageDigest": "us-central1-docker.pkg.dev/amropilot-ai/gcf-artifacts/amropilot--ai__us--central1__crawl_website@sha256:950e2365a221390b5c3eac179d631d97fcba2e7dd802d9ae644c6b30152d2362"
+            }
+          ]
+        },
+        "@type": "type.googleapis.com/google.cloud.run.v1.Revision"
+      }
+    },
+    "insertId": "-q0uygae134i8",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "project_id": "amropilot-ai",
+        "location": "us-central1",
+        "service_name": "crawlwebsite",
+        "configuration_name": "crawlwebsite",
+        "revision_name": "crawlwebsite-00017-kal"
+      }
+    },
+    "timestamp": "2025-10-16T07:15:34.876981Z",
+    "severity": "INFO",
+    "logName": "projects/amropilot-ai/logs/cloudaudit.googleapis.com%2Fsystem_event",
+    "receiveTimestamp": "2025-10-16T07:15:35.615648370Z"
+  },
+  {
+    "protoPayload": {
+      "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+      "status": {
+        "message": "Ready condition status changed to True for Service crawlwebsite."
+      },
+      "serviceName": "run.googleapis.com",
+      "methodName": "/InternalServices.ReplaceInternalService",
+      "resourceName": "namespaces/amropilot-ai/services/crawlwebsite",
+      "response": {
+        "metadata": {
+          "name": "crawlwebsite",
+          "namespace": "335311701337",
+          "selfLink": "/apis/serving.knative.dev/v1/namespaces/335311701337/services/crawlwebsite",
+          "uid": "fc3b1327-73b5-4798-90fe-e10b008cfeb7",
+          "resourceVersion": "AAZBQWIvBTE",
+          "generation": 17,
+          "creationTimestamp": "2025-10-15T15:10:46.723402Z",
+          "labels": {
+            "goog-drz-cloudfunctions-location": "us-central1",
+            "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+            "goog-managed-by": "cloudfunctions",
+            "goog-cloudfunctions-runtime": "nodejs22",
+            "cloud.googleapis.com/location": "us-central1",
+            "goog-drz-cloudfunctions-id": "crawlwebsite",
+            "deployment-callable": "true"
+          },
+          "annotations": {
+            "serving.knative.dev/creator": "service-335311701337@gcf-admin-robot.iam.gserviceaccount.com",
+            "serving.knative.dev/lastModifier": "service-335311701337@gcf-admin-robot.iam.gserviceaccount.com",
+            "run.googleapis.com/custom-audiences": "[\"https://us-central1-amropilot-ai.cloudfunctions.net/crawlWebsite\"]",
+            "run.googleapis.com/client-name": "cli-firebase",
+            "cloudfunctions.googleapis.com/function-id": "crawlWebsite",
+            "run.googleapis.com/build-source-location": "gs://gcf-v2-sources-335311701337-us-central1/crawlWebsite/function-source.zip#1760598875934568",
+            "run.googleapis.com/build-environment-variables": "{\"GOOGLE_NODE_RUN_SCRIPTS\":\"\"}",
+            "run.googleapis.com/build-function-target": "crawlWebsite",
+            "run.googleapis.com/build-service-account": "projects/amropilot-ai/serviceAccounts/335311701337-compute@developer.gserviceaccount.com",
+            "run.googleapis.com/build-enable-automatic-updates": "true",
+            "run.googleapis.com/build-base-image": "us-central1-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22",
+            "run.googleapis.com/build-image-uri": "us-central1-docker.pkg.dev/amropilot-ai/gcf-artifacts/amropilot--ai__us--central1__crawl_website:version_1",
+            "run.googleapis.com/build-name": "projects/335311701337/locations/us-central1/builds/fc582e5c-005e-4e46-8d49-d44facc9e623",
+            "run.googleapis.com/operation-id": "8375304c-7499-452a-ac55-a8b284310dde",
+            "run.googleapis.com/ingress": "all",
+            "run.googleapis.com/ingress-status": "all",
+            "run.googleapis.com/urls": "[\"https://crawlwebsite-335311701337.us-central1.run.app\",\"https://us-central1-amropilot-ai.cloudfunctions.net/crawlWebsite\",\"https://crawlwebsite-izq2ifm7kq-uc.a.run.app\"]"
+          }
+        },
+        "apiVersion": "serving.knative.dev/v1",
+        "kind": "Service",
+        "spec": {
+          "template": {
+            "metadata": {
+              "name": "crawlwebsite-00017-kal",
+              "labels": {
+                "goog-drz-cloudfunctions-location": "us-central1",
+                "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+                "goog-drz-cloudfunctions-id": "crawlwebsite",
+                "deployment-callable": "true",
+                "run.googleapis.com/startupProbeType": "Default"
+              },
+              "annotations": {
+                "autoscaling.knative.dev/maxScale": "1",
+                "run.googleapis.com/client-name": "cli-firebase",
+                "cloudfunctions.googleapis.com/trigger-type": "HTTP_TRIGGER",
+                "run.googleapis.com/secrets": "secret-def0fe5f-41a5-324f-a38a-bb7543887e53:projects/amropilot-ai/secrets/FIRECRAWL_API_KEY",
+                "run.googleapis.com/base-images": "{\"worker\":\"us-central1-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22\"}",
+                "run.googleapis.com/startup-cpu-boost": "true"
+              }
+            },
+            "spec": {
+              "containerConcurrency": 80,
+              "timeoutSeconds": 60,
+              "serviceAccountName": "335311701337-compute@developer.gserviceaccount.com",
+              "containers": [
+                {
+                  "name": "worker",
+                  "image": "us-central1-docker.pkg.dev/amropilot-ai/gcf-artifacts/amropilot--ai__us--central1__crawl_website:version_1",
+                  "ports": [
+                    {
+                      "name": "http1",
+                      "containerPort": 8080
+                    }
+                  ],
+                  "env": [
+                    {
+                      "name": "FIREBASE_CONFIG",
+                      "value": "{\"projectId\":\"amropilot-ai\",\"storageBucket\":\"amropilot-ai.firebasestorage.app\"}"
+                    },
+                    {
+                      "name": "GCLOUD_PROJECT",
+                      "value": "amropilot-ai"
+                    },
+                    {
+                      "name": "EVENTARC_CLOUD_EVENT_SOURCE",
+                      "value": "projects/amropilot-ai/locations/us-central1/services/crawlWebsite"
+                    },
+                    {
+                      "name": "FUNCTION_TARGET",
+                      "value": "crawlWebsite"
+                    },
+                    {
+                      "name": "LOG_EXECUTION_ID",
+                      "value": "true"
+                    },
+                    {
+                      "name": "FUNCTION_SIGNATURE_TYPE",
+                      "value": "http"
+                    },
+                    {
+                      "name": "FIRECRAWL_API_KEY",
+                      "valueFrom": {
+                        "secretKeyRef": {
+                          "key": "4",
+                          "name": "secret-def0fe5f-41a5-324f-a38a-bb7543887e53"
+                        }
+                      }
+                    }
+                  ],
+                  "resources": {
+                    "limits": {
+                      "cpu": "1",
+                      "memory": "256Mi"
+                    }
+                  },
+                  "startupProbe": {
+                    "timeoutSeconds": 240,
+                    "periodSeconds": 240,
+                    "failureThreshold": 1,
+                    "tcpSocket": {
+                      "port": 8080
+                    }
+                  }
+                }
+              ],
+              "runtimeClassName": "run.googleapis.com/linux-base-image-update"
+            }
+          },
+          "traffic": [
+            {
+              "percent": 100,
+              "latestRevision": true
+            }
+          ]
+        },
+        "status": {
+          "observedGeneration": 17,
+          "conditions": [
+            {
+              "type": "Ready",
+              "status": "True",
+              "lastTransitionTime": "2025-10-16T07:15:36.192305Z"
+            },
+            {
+              "type": "ConfigurationsReady",
+              "status": "True",
+              "lastTransitionTime": "2025-10-16T07:15:34.916891Z"
+            },
+            {
+              "type": "RoutesReady",
+              "status": "True",
+              "lastTransitionTime": "2025-10-16T07:15:36.158139Z"
+            }
+          ],
+          "latestReadyRevisionName": "crawlwebsite-00017-kal",
+          "latestCreatedRevisionName": "crawlwebsite-00017-kal",
+          "traffic": [
+            {
+              "revisionName": "crawlwebsite-00017-kal",
+              "percent": 100,
+              "latestRevision": true
+            }
+          ],
+          "url": "https://crawlwebsite-izq2ifm7kq-uc.a.run.app",
+          "address": {
+            "url": "https://crawlwebsite-izq2ifm7kq-uc.a.run.app"
+          }
+        },
+        "@type": "type.googleapis.com/google.cloud.run.v1.Service"
+      }
+    },
+    "insertId": "-il2kbjdafwi",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "configuration_name": "",
+        "location": "us-central1",
+        "revision_name": "",
+        "service_name": "crawlwebsite",
+        "project_id": "amropilot-ai"
+      }
+    },
+    "timestamp": "2025-10-16T07:15:36.207006Z",
+    "severity": "INFO",
+    "logName": "projects/amropilot-ai/logs/cloudaudit.googleapis.com%2Fsystem_event",
+    "receiveTimestamp": "2025-10-16T07:15:36.910530796Z"
+  },
+  {
+    "insertId": "68f09cc3000ec4c2aeeea451",
+    "httpRequest": {
+      "requestMethod": "OPTIONS",
+      "requestUrl": "https://us-central1-amropilot-ai.cloudfunctions.net/crawlWebsite",
+      "requestSize": "710",
+      "status": 204,
+      "responseSize": "263",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+      "remoteIp": "223.181.117.156",
+      "referer": "https://test.amropilot.com/",
+      "serverIp": "216.239.36.54",
+      "latency": "0.028274001s",
+      "protocol": "HTTP/1.1"
+    },
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "service_name": "crawlwebsite",
+        "project_id": "amropilot-ai",
+        "location": "us-central1",
+        "revision_name": "crawlwebsite-00017-kal",
+        "configuration_name": "crawlwebsite"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:35.933450Z",
+    "severity": "INFO",
+    "labels": {
+      "goog-managed-by": "cloudfunctions",
+      "deployment-callable": "true",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03",
+      "goog-drz-cloudfunctions-location": "us-central1"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Frequests",
+    "trace": "projects/amropilot-ai/traces/23f2d7d4a343f3baf3d67756774c85ec",
+    "receiveTimestamp": "2025-10-16T07:20:35.972209771Z",
+    "spanId": "8541b48e227027d0",
+    "traceSampled": true
+  },
+  {
+    "insertId": "68f09cc6000de010ad25d80a",
+    "httpRequest": {
+      "requestMethod": "POST",
+      "requestUrl": "https://us-central1-amropilot-ai.cloudfunctions.net/crawlWebsite",
+      "requestSize": "1747",
+      "status": 200,
+      "responseSize": "429",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+      "remoteIp": "223.181.117.156",
+      "referer": "https://test.amropilot.com/",
+      "serverIp": "216.239.36.54",
+      "latency": "2.644164028s",
+      "protocol": "HTTP/1.1"
+    },
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "location": "us-central1",
+        "service_name": "crawlwebsite",
+        "project_id": "amropilot-ai",
+        "revision_name": "crawlwebsite-00017-kal",
+        "configuration_name": "crawlwebsite"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:36.263227Z",
+    "severity": "INFO",
+    "labels": {
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "deployment-callable": "true",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "goog-managed-by": "cloudfunctions",
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Frequests",
+    "trace": "projects/amropilot-ai/traces/18a8c5235ab91c14f3d67756774c89a5",
+    "receiveTimestamp": "2025-10-16T07:20:38.970710464Z",
+    "spanId": "be1ae66b8dec7e9b"
+  },
+  {
+    "insertId": "68f09cc400058ac2e669a7f1",
+    "jsonPayload": {
+      "message": "Callable request verification passed",
+      "verifications": {
+        "app": "MISSING",
+        "auth": "VALID"
+      }
+    },
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "location": "us-central1",
+        "service_name": "crawlwebsite",
+        "configuration_name": "crawlwebsite",
+        "project_id": "amropilot-ai",
+        "revision_name": "crawlwebsite-00017-kal"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:36.363202Z",
+    "severity": "DEBUG",
+    "labels": {
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03",
+      "run.googleapis.com/base_image_versions": "us-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22:nodejs22_20251005_22_20_0_RC00",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "execution_id": "t3bt1ehyww1m",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "deployment-callable": "true",
+      "firebase-log-type": "callable-request-verification",
+      "goog-managed-by": "cloudfunctions"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fstdout",
+    "trace": "projects/amropilot-ai/traces/18a8c5235ab91c14f3d67756774c89a5",
+    "receiveTimestamp": "2025-10-16T07:20:36.368368157Z",
+    "spanId": "13698514566217760411"
+  },
+  {
+    "textPayload": "🔍 Starting crawl for https://agentic-ai.ltd by user T1aOsFFsqQYeJb0ohsw34Yi8DTw1\n",
+    "insertId": "68f09cc400058f69f9e5eb43",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "revision_name": "crawlwebsite-00017-kal",
+        "configuration_name": "crawlwebsite",
+        "service_name": "crawlwebsite",
+        "location": "us-central1",
+        "project_id": "amropilot-ai"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:36.364393Z",
+    "labels": {
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03",
+      "deployment-callable": "true",
+      "execution_id": "t3bt1ehyww1m",
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "goog-managed-by": "cloudfunctions",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "run.googleapis.com/base_image_versions": "us-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22:nodejs22_20251005_22_20_0_RC00"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fstdout",
+    "receiveTimestamp": "2025-10-16T07:20:36.704020346Z",
+    "spanId": "13698514566217760411"
+  },
+  {
+    "textPayload": "✅ Created crawl record: cHBB1mZbePWzMgocZIEE\n",
+    "insertId": "68f09cc5000a95f39c758dbd",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "configuration_name": "crawlwebsite",
+        "location": "us-central1",
+        "revision_name": "crawlwebsite-00017-kal",
+        "project_id": "amropilot-ai",
+        "service_name": "crawlwebsite"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:37.693747Z",
+    "labels": {
+      "execution_id": "t3bt1ehyww1m",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03",
+      "goog-managed-by": "cloudfunctions",
+      "deployment-callable": "true",
+      "run.googleapis.com/base_image_versions": "us-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22:nodejs22_20251005_22_20_0_RC00",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "goog-drz-cloudfunctions-location": "us-central1"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fstdout",
+    "receiveTimestamp": "2025-10-16T07:20:37.698953298Z",
+    "spanId": "13698514566217760411"
+  },
+  {
+    "textPayload": "💳 Deducted 1 credit from user T1aOsFFsqQYeJb0ohsw34Yi8DTw1, remaining: 57\n",
+    "insertId": "68f09cc60004beac26dbca28",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "location": "us-central1",
+        "configuration_name": "crawlwebsite",
+        "project_id": "amropilot-ai",
+        "revision_name": "crawlwebsite-00017-kal",
+        "service_name": "crawlwebsite"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:38.310956Z",
+    "labels": {
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "execution_id": "t3bt1ehyww1m",
+      "deployment-callable": "true",
+      "goog-managed-by": "cloudfunctions",
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "run.googleapis.com/base_image_versions": "us-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22:nodejs22_20251005_22_20_0_RC00"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fstdout",
+    "receiveTimestamp": "2025-10-16T07:20:38.365292219Z",
+    "spanId": "13698514566217760411"
+  },
+  {
+    "textPayload": "🚀 Starting Firecrawl v2 job for agentic-ai.ltd\n",
+    "insertId": "68f09cc60004bf48930a54f2",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "location": "us-central1",
+        "revision_name": "crawlwebsite-00017-kal",
+        "project_id": "amropilot-ai",
+        "configuration_name": "crawlwebsite",
+        "service_name": "crawlwebsite"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:38.311112Z",
+    "labels": {
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "run.googleapis.com/base_image_versions": "us-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22:nodejs22_20251005_22_20_0_RC00",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03",
+      "execution_id": "t3bt1ehyww1m",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "deployment-callable": "true",
+      "goog-managed-by": "cloudfunctions",
+      "goog-drz-cloudfunctions-id": "crawlwebsite"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fstdout",
+    "receiveTimestamp": "2025-10-16T07:20:38.365292219Z",
+    "spanId": "13698514566217760411"
+  },
+  {
+    "textPayload": "✅ Firecrawl v2 job started successfully: c0729767-c913-43bc-9e2a-dfed30101e01\n",
+    "insertId": "68f09cc6000babfb7e5b9b44",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "revision_name": "crawlwebsite-00017-kal",
+        "service_name": "crawlwebsite",
+        "location": "us-central1",
+        "configuration_name": "crawlwebsite",
+        "project_id": "amropilot-ai"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:38.764923Z",
+    "labels": {
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "run.googleapis.com/base_image_versions": "us-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22:nodejs22_20251005_22_20_0_RC00",
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "execution_id": "t3bt1ehyww1m",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "goog-managed-by": "cloudfunctions",
+      "deployment-callable": "true"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fstdout",
+    "receiveTimestamp": "2025-10-16T07:20:39.032414581Z",
+    "spanId": "13698514566217760411"
+  },
+  {
+    "textPayload": "🚀 Starting background keyword extraction for https://agentic-ai.ltd\n",
+    "insertId": "68f09cc6000dd45c15303721",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "revision_name": "crawlwebsite-00017-kal",
+        "project_id": "amropilot-ai",
+        "configuration_name": "crawlwebsite",
+        "service_name": "crawlwebsite",
+        "location": "us-central1"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:38.906332Z",
+    "labels": {
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee",
+      "execution_id": "t3bt1ehyww1m",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "run.googleapis.com/base_image_versions": "us-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22:nodejs22_20251005_22_20_0_RC00",
+      "deployment-callable": "true",
+      "goog-managed-by": "cloudfunctions",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fstdout",
+    "receiveTimestamp": "2025-10-16T07:20:39.032414581Z",
+    "spanId": "13698514566217760411"
+  },
+  {
+    "textPayload": "⚠️ Google AI API key not configured - skipping keyword extraction\n",
+    "insertId": "68f09cc6000dd57ad86ba348",
+    "resource": {
+      "type": "cloud_run_revision",
+      "labels": {
+        "configuration_name": "crawlwebsite",
+        "location": "us-central1",
+        "project_id": "amropilot-ai",
+        "revision_name": "crawlwebsite-00017-kal",
+        "service_name": "crawlwebsite"
+      }
+    },
+    "timestamp": "2025-10-16T07:20:38.906618Z",
+    "labels": {
+      "goog-managed-by": "cloudfunctions",
+      "deployment-callable": "true",
+      "goog-drz-cloudfunctions-id": "crawlwebsite",
+      "goog-drz-cloudfunctions-location": "us-central1",
+      "run.googleapis.com/base_image_versions": "us-docker.pkg.dev/serverless-runtimes/google-22-full/runtimes/nodejs22:nodejs22_20251005_22_20_0_RC00",
+      "instanceId": "0069c7a988609157ee1aa79a0a572e663545aaf43ccc2be2b0539fc5d38bb6b68dee0028387da31f487cef451d4175b31045ebffc3b98fc9ed0a74740d742eeb60a8b941bd1f567b94826e56bfff03",
+      "execution_id": "t3bt1ehyww1m",
+      "firebase-functions-hash": "bd6da21726b8ed5136405fd97f4bda974e242eee"
+    },
+    "logName": "projects/amropilot-ai/logs/run.googleapis.com%2Fstderr",
+    "receiveTimestamp": "2025-10-16T07:20:38.911307129Z",
+    "spanId": "13698514566217760411"
+  }
+]

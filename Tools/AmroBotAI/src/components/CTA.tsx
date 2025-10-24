@@ -1,0 +1,56 @@
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Sparkles } from "lucide-react";
+
+export const CTA = () => {
+  return (
+    <section className="py-32 px-4">
+      <div className="container mx-auto">
+        <div className="relative rounded-3xl overflow-hidden">
+          {/* Animated Background */}
+          <div className="absolute inset-0 bg-gradient-to-br from-primary via-accent to-primary animate-shimmer bg-[length:200%_200%]" />
+          
+          {/* Decorative elements */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-primary-foreground/10 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent/20 rounded-full blur-3xl" />
+          
+          <div className="relative z-10 text-center px-8 py-20 md:p-24">
+            <h2 className="text-5xl md:text-6xl font-black mb-6 text-primary-foreground">
+              Ready to Transform Your<br />
+              Customer Experience?
+            </h2>
+            <p className="text-xl md:text-2xl mb-12 max-w-3xl mx-auto text-primary-foreground/90">
+              Join thousands of businesses using AmroBot AI for intelligent AI-powered customer support
+            </p>
+            
+            <div className="flex justify-center items-center mb-8">
+              <Button
+                variant="outline"
+                size="lg"
+                className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 border-0 group text-lg px-8 py-6 h-auto shadow-xl"
+                onClick={() => window.location.href = '/auth'}
+              >
+                Start Building Now
+                <ArrowRight className="group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-6 text-sm text-primary-foreground/75">
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">🏢</div>
+                Deploy Professional Chatbots AI Driven
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">📈</div>
+                Seamless Conversation
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-primary-foreground/20 flex items-center justify-center">⚡</div>
+                Update Regularly
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

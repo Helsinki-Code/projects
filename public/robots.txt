@@ -1,57 +1,28 @@
-# robots.txt for AmroBOT AI
-# Domain: amrobotai.com
-
 User-agent: *
-
-# Allow crawling of public pages
 Allow: /
-Allow: /auth
-Allow: /forgot-password
-Allow: /reset-password
-Allow: /pricing
-Allow: /about
-Allow: /contact
-Allow: /terms
-Allow: /privacy
-Allow: /widget
 
-# Disallow private/secure areas
-Disallow: /dashboard
-Disallow: /admin
-Disallow: /bot/
-Disallow: /api/
-Disallow: /supabase/
+# Allow all search engines to crawl the site
+User-agent: Googlebot
+Allow: /
 
-# Disallow common technical files and directories
-Disallow: /.env
-Disallow: /.git/
-Disallow: /node_modules/
-Disallow: /dist/
-Disallow: /src/
-Disallow: /*.json$
-Disallow: /*.ts$
-Disallow: /*.tsx$
-Disallow: /*.js.map$
-Disallow: /*.css.map$
+User-agent: Bingbot
+Allow: /
 
-# Allow access to essential files
-Allow: /favicon.ico
-Allow: /manifest.json
-Allow: /sitemap.xml
-Allow: /robots.txt
+User-agent: Twitterbot
+Allow: /
 
-# Block common unwanted bots
-User-agent: AhrefsBot
-Disallow: /
-
-User-agent: MJ12bot
-Disallow: /
-
-User-agent: SemrushBot
-Disallow: /
-
-User-agent: dotbot
-Disallow: /
+User-agent: facebookexternalhit
+Allow: /
 
 # Sitemap location
-Sitemap: https://amrobotai.com/sitemap.xml
+Sitemap: https://agentic-ai.ltd/sitemap.xml
+
+# Allow crawling of resources
+Allow: /resources/
+Allow: /resources/guides/
+Allow: /resources/templates/
+Allow: /resources/reports/
+Allow: /resources/checklists/
+
+# Crawl delay (optional)
+Crawl-delay: 1
