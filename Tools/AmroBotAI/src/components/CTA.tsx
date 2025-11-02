@@ -14,12 +14,17 @@ export const CTA = () => {
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent/20 rounded-full blur-3xl" />
           
           <div className="relative z-10 text-center px-8 py-20 md:p-24">
+            <div className="inline-flex items-center gap-2 bg-primary-foreground/20 backdrop-blur-sm px-4 py-2 rounded-full mb-8 border border-primary-foreground/30">
+              <Sparkles className="w-4 h-4 text-primary-foreground animate-pulse" />
+              <span className="text-sm font-semibold text-primary-foreground">Limited Time Offer</span>
+            </div>
+            
             <h2 className="text-5xl md:text-6xl font-black mb-6 text-primary-foreground">
               Ready to Transform Your<br />
               Customer Experience?
             </h2>
             <p className="text-xl md:text-2xl mb-12 max-w-3xl mx-auto text-primary-foreground/90">
-              Join thousands of businesses using AmroBot AI for intelligent AI-powered customer support
+              Join thousands of businesses using AmroBOT AI for intelligent AI-powered customer support
             </p>
             
             <div className="flex justify-center items-center mb-8">

@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Bot, Plus, Settings, MessageSquare, FileText, LogOut, BarChart3, Palette, TestTube2, TrendingUp, Users, Zap, CheckCircle2, Bell } from "lucide-react";
+import { Bot, Plus, Settings, MessageSquare, FileText, LogOut, BarChart3, Palette, TestTube2, TrendingUp, Users, Zap, CheckCircle2, Bell, Calendar, Ticket } from "lucide-react";
 import { User } from "@supabase/supabase-js";
 import { Badge } from "@/components/ui/badge";
 import logo from "@/assets/amrobot-logo.png";
@@ -379,7 +379,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
             <img src={logo} alt="AmroBot Logo" className="w-12 h-12" />
             <span className="text-2xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              AmroBot AI
+              AmroBOT AI
             </span>
           </div>
           <div className="flex items-center gap-4">
@@ -674,7 +674,7 @@ export default function Dashboard() {
                   </div>
 
                   {/* Quick Actions */}
-                  <div className={`grid gap-2 ${subscription.plan === 'professional' ? 'grid-cols-2' : 'grid-cols-2'}`}>
+                  <div className="grid gap-2 grid-cols-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -711,52 +711,74 @@ export default function Dashboard() {
                       <FileText className="w-3 h-3 mr-1" />
                       Knowledge
                     </Button>
-                    {subscription.plan === 'professional' ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/bot/${bot.id}/customize`);
+                      }}
+                      className="backdrop-blur-sm"
+                    >
+                      <Palette className="w-3 h-3 mr-1" />
+                      Customize
+                    </Button>
+                  </div>
+
+                  {/* NEW: Agent Features - Professional Plan */}
+                  {subscription.plan === 'professional' && (
+                    <div className="grid gap-2 grid-cols-2 mt-2">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/bot/${bot.id}/notifications`);
+                          navigate(`/bot/${bot.id}/appointments`);
                         }}
-                        className="backdrop-blur-sm border-purple-500/50 text-purple-400 hover:bg-purple-500/20"
+                        className="backdrop-blur-sm border-blue-500/50 text-blue-400 hover:bg-blue-500/20"
+                      >
+                        <Calendar className="w-3 h-3 mr-1" />
+                        Appointments
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/bot/${bot.id}/tickets`);
+                        }}
+                        className="backdrop-blur-sm border-orange-500/50 text-orange-400 hover:bg-orange-500/20"
+                      >
+                        <Ticket className="w-3 h-3 mr-1" />
+                        Tickets
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/team-management`);
+                        }}
+                        className="backdrop-blur-sm border-cyan-500/50 text-cyan-400 hover:bg-cyan-500/20"
+                      >
+                        <Users className="w-3 h-3 mr-1" />
+                        Team
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/live-chat-dashboard`);
+                        }}
+                        className="backdrop-blur-sm border-purple-500/50 text-purple-400 hover:bg-purple-500/20 col-span-2"
                       >
                         <Bell className="w-3 h-3 mr-1" />
                         Live Chat
                       </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/bot/${bot.id}/customize`);
-                        }}
-                        className="backdrop-blur-sm"
-                      >
-                        <Palette className="w-3 h-3 mr-1" />
-                        Customize
-                      </Button>
-                    )}
-                  </div>
-
-                  {/* Additional Customize button for Professional users */}
-                  {subscription.plan === 'professional' && (
-                    <div className="mt-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/bot/${bot.id}/customize`);
-                        }}
-                        className="w-full backdrop-blur-sm"
-                      >
-                        <Palette className="w-3 h-3 mr-1" />
-                        Customize Appearance
-                      </Button>
                     </div>
                   )}
+
                 </div>
               </Card>
             ))}

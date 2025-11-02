@@ -2,7 +2,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import {
+  createBrowserRouter,
+  RouterProvider,
+} from "react-router-dom";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -17,46 +20,76 @@ import Privacy from "./pages/Privacy";
 import BotCreate from "./pages/BotCreate";
 import BotTest from "./pages/BotTest";
 import BotKnowledge from "./pages/BotKnowledge";
-import BotCustomize from "./pages/BotCustomize";
+import BotCustomize from "./pages/BotCustomizeNew";
 import BotAnalytics from "./pages/BotAnalytics";
 import BotNotifications from "./pages/BotNotifications";
+import BotAppointments from "./pages/BotAppointments";
+import BotTickets from "./pages/BotTickets";
 import Widget from "./pages/Widget";
 import LiveChat from "./pages/LiveChat";
+import LiveChatDashboard from "./pages/LiveChatDashboard";
+import LiveChatDebug from "./pages/LiveChatDebug";
+import TeamManagement from "./pages/TeamManagement";
+import TeamMemberDashboard from "./pages/TeamMemberDashboard";
+import TeamMemberSignup from "./pages/TeamMemberSignup";
+import TeamMemberLogin from "./pages/TeamMemberLogin";
+import AcceptInvitation from "./pages/AcceptInvitation";
+import RejectInvitation from "./pages/RejectInvitation";
+import CalendarOAuthCallback from "./pages/CalendarOAuthCallback";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
+
+const router = createBrowserRouter(
+  [
+    { path: "/", element: <Index /> },
+    { path: "/auth", element: <Auth /> },
+    { path: "/forgot-password", element: <ForgotPassword /> },
+    { path: "/reset-password", element: <ResetPassword /> },
+    { path: "/pricing", element: <Pricing /> },
+    { path: "/contact", element: <Contact /> },
+    { path: "/about", element: <About /> },
+    { path: "/terms", element: <Terms /> },
+    { path: "/privacy-policy", element: <Privacy /> },
+    { path: "/dashboard", element: <Dashboard /> },
+    { path: "/admin", element: <AdminDashboard /> },
+    { path: "/bot/new", element: <BotCreate /> },
+    { path: "/bot/:id", element: <BotCreate /> },
+    { path: "/bot/:id/test", element: <BotTest /> },
+    { path: "/bot/:id/knowledge", element: <BotKnowledge /> },
+    { path: "/bot/:id/customize", element: <BotCustomize /> },
+    { path: "/bot/:id/analytics", element: <BotAnalytics /> },
+    { path: "/bot/:id/notifications", element: <BotNotifications /> },
+    { path: "/bot/:id/appointments", element: <BotAppointments /> },
+    { path: "/bot/:id/tickets", element: <BotTickets /> },
+    { path: "/widget/:id", element: <Widget /> },
+    { path: "/live-chat/:sessionId", element: <LiveChat /> },
+    { path: "/live-chat-dashboard", element: <LiveChatDashboard /> },
+    { path: "/live-chat-debug", element: <LiveChatDebug /> },
+    { path: "/team-management", element: <TeamManagement /> },
+    { path: "/team-dashboard", element: <TeamMemberDashboard /> },
+    { path: "/team-signup", element: <TeamMemberSignup /> },
+    { path: "/team-login", element: <TeamMemberLogin /> },
+    { path: "/team-signin", element: <TeamMemberLogin /> }, // Alias for team-login
+    { path: "/accept-invitation/:token", element: <AcceptInvitation /> },
+    { path: "/reject-invitation/:token", element: <RejectInvitation /> },
+    { path: "/calendar-oauth-callback", element: <CalendarOAuthCallback /> },
+    { path: "*", element: <NotFound /> },
+  ],
+  ({
+    future: {
+      v7_startTransition: true,
+      v7_relativeSplatPath: true,
+    },
+  } as any)
+);
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/auth" element={<Auth />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/pricing" element={<Pricing />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/bot/new" element={<BotCreate />} />
-          <Route path="/bot/:id" element={<BotCreate />} />
-          <Route path="/bot/:id/test" element={<BotTest />} />
-          <Route path="/bot/:id/knowledge" element={<BotKnowledge />} />
-          <Route path="/bot/:id/customize" element={<BotCustomize />} />
-          <Route path="/bot/:id/analytics" element={<BotAnalytics />} />
-          <Route path="/bot/:id/notifications" element={<BotNotifications />} />
-          <Route path="/widget/:id" element={<Widget />} />
-          <Route path="/live-chat/:sessionId" element={<LiveChat />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </TooltipProvider>
   </QueryClientProvider>
 );

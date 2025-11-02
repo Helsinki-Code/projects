@@ -4,7 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Bot, Send, User, X, Minimize2 } from "lucide-react";
+import { Bot, Send, User, X, Minimize2, Ticket, Calendar } from "lucide-react";
+import LiveChatWidget from "@/components/LiveChatWidget";
+import TicketForm from "@/components/TicketForm";
 
 type Message = {
   role: "user" | "assistant";
@@ -26,6 +28,13 @@ export default function Widget() {
   const [chatOpenTime, setChatOpenTime] = useState<number | null>(null);
   const [lastMessageTime, setLastMessageTime] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Live chat state
+  const [liveChatMode, setLiveChatMode] = useState(false);
+  const [liveChatSessionId, setLiveChatSessionId] = useState<string | null>(null);
+
+  // Ticket mode state
+  const [ticketMode, setTicketMode] = useState(false);
 
   useEffect(() => {
     fetchSettings();
@@ -53,6 +62,85 @@ export default function Widget() {
   useEffect(() => {
     scrollToBottom();
   }, [messages, isTyping]);
+
+  // Check for live chat handoff using Realtime (no polling!)
+  useEffect(() => {
+    console.log('🔍 Handoff listener check - conversationId:', conversationId, 'liveChatMode:', liveChatMode);
+
+    if (!conversationId || liveChatMode) {
+      console.log('⏭️ Skipping handoff listener setup');
+      return;
+    }
+
+    let subscription: any = null;
+    let sessionCheckTimeout: NodeJS.Timeout | null = null;
+
+    const setupHandoffListener = async () => {
+      try {
+        console.log('🔎 Checking for existing live chat session...');
+
+        // First, check if session already exists
+        const { data, error } = await supabase
+          .from('live_chat_sessions')
+          .select('id, session_status, conversation_id')
+          .eq('conversation_id', conversationId)
+          .eq('chatbot_id', id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        console.log('📊 Session query result:', { data, error, conversationId, chatbotId: id });
+
+        if (data && data.session_status !== 'ended') {
+          console.log('✅ HANDOFF DETECTED! Switching to live chat mode:', data.id);
+          setLiveChatMode(true);
+          setLiveChatSessionId(data.id);
+          return;
+        } else {
+          console.log('❌ No active session found');
+        }
+
+        // Subscribe to realtime changes for this conversation
+        subscription = supabase
+          .channel(`handoff-listener-${conversationId}`)
+          .on(
+            'postgres_changes',
+            {
+              event: 'INSERT',
+              schema: 'public',
+              table: 'live_chat_sessions',
+              filter: `conversation_id=eq.${conversationId}`,
+            },
+            (payload: any) => {
+              const newSession = payload.new;
+              if (newSession.chatbot_id === id && newSession.session_status !== 'ended') {
+                console.log('✨ Realtime handoff detected! Session:', newSession.id);
+                setLiveChatMode(true);
+                setLiveChatSessionId(newSession.id);
+                if (subscription) {
+                  subscription.unsubscribe();
+                }
+              }
+            }
+          )
+          .subscribe();
+
+      } catch (error) {
+        console.error('Error setting up handoff listener:', error);
+      }
+    };
+
+    setupHandoffListener();
+
+    return () => {
+      if (subscription) {
+        subscription.unsubscribe();
+      }
+      if (sessionCheckTimeout) {
+        clearTimeout(sessionCheckTimeout);
+      }
+    };
+  }, [conversationId, id, liveChatMode]);
 
   const fetchSettings = async () => {
     try {
@@ -148,7 +236,9 @@ export default function Widget() {
     });
 
     // Create or use existing conversation
-    if (!conversationId) {
+    let currentConversationId = conversationId;
+
+    if (!currentConversationId) {
       const { data: conv } = await supabase
         .from("conversations")
         .insert({
@@ -157,8 +247,9 @@ export default function Widget() {
         })
         .select()
         .single();
-      
+
       if (conv) {
+        currentConversationId = conv.id;
         setConversationId(conv.id);
         await supabase.from("messages").insert({
           conversation_id: conv.id,
@@ -168,7 +259,7 @@ export default function Widget() {
       }
     } else {
       await supabase.from("messages").insert({
-        conversation_id: conversationId,
+        conversation_id: currentConversationId,
         role: "user",
         content: input,
       });
@@ -176,6 +267,12 @@ export default function Widget() {
 
     try {
       const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
+
+      console.log('📤 Sending to chat function:', {
+        conversationId: currentConversationId,
+        messagesCount: messages.length + 1,
+        chatbotId: id
+      });
 
       const resp = await fetch(CHAT_URL, {
         method: "POST",
@@ -186,7 +283,7 @@ export default function Widget() {
         body: JSON.stringify({
           messages: [...messages, userMessage],
           chatbotId: id,
-          conversationId,
+          conversationId: currentConversationId,
         }),
       });
 
@@ -262,9 +359,9 @@ export default function Widget() {
       }
 
       // Save assistant message to DB
-      if (conversationId && assistantContent) {
+      if (currentConversationId && assistantContent) {
         await supabase.from("messages").insert({
-          conversation_id: conversationId,
+          conversation_id: currentConversationId,
           role: "assistant",
           content: assistantContent,
         });
@@ -363,9 +460,28 @@ export default function Widget() {
             </div>
           </div>
 
-          {/* Messages with custom scrollbar */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gradient-to-b from-muted/30 to-background scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
-            {messages.map((msg, idx) => (
+          {/* Conditional rendering: Ticket Form, Live Chat, or AI Chat */}
+          {ticketMode ? (
+            <TicketForm
+              chatbotId={id!}
+              conversationId={conversationId}
+              initialMessages={messages}
+              onSuccess={() => {
+                setTicketMode(false);
+                setMessages([]);
+              }}
+              onBack={() => setTicketMode(false)}
+            />
+          ) : liveChatMode && liveChatSessionId ? (
+            <>
+              {console.log('🟢 LIVE CHAT MODE ACTIVE - AI is disabled, session:', liveChatSessionId)}
+              <LiveChatWidget sessionId={liveChatSessionId} />
+            </>
+          ) : (
+            <>
+              {/* Messages with custom scrollbar */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gradient-to-b from-muted/30 to-background scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
+                {messages.map((msg, idx) => (
               <div
                 key={idx}
                 className={`flex gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300 ${
@@ -447,10 +563,63 @@ export default function Widget() {
                 rel="noopener noreferrer"
                 className="text-xs text-muted-foreground hover:text-foreground transition-colors duration-200"
               >
-                powered by <span className="font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">AmroBot AI</span>
+                powered by <span className="font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">AmroBOT</span>
               </a>
             </div>
           )}
+
+          {/* Quick Action Buttons - Compact */}
+          <div className="px-3 py-2 border-t border-border/50 bg-gradient-to-r from-purple-50/50 to-blue-50/50 dark:from-purple-950/20 dark:to-blue-950/20">
+            <div className="flex gap-2">
+              {/* Human Agent Button */}
+              <Button
+                onClick={() => {
+                  setInput("I want to talk to a human agent");
+                  setTimeout(() => {
+                    const form = document.querySelector('form');
+                    form?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                  }, 100);
+                }}
+                size="sm"
+                className="flex-1 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white text-xs font-semibold shadow-md hover:shadow-lg transition-all duration-200"
+                disabled={loading}
+              >
+                <User className="w-3 h-3 mr-1" />
+                Agent
+              </Button>
+
+              {/* Support Ticket Button */}
+              <Button
+                onClick={() => {
+                  setTicketMode(true);
+                  trackEvent("ticket_form_opened");
+                }}
+                size="sm"
+                className="flex-1 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs font-semibold shadow-md hover:shadow-lg transition-all duration-200"
+                disabled={loading}
+              >
+                <Ticket className="w-3 h-3 mr-1" />
+                Ticket
+              </Button>
+
+              {/* Appointment Button */}
+              <Button
+                onClick={() => {
+                  setInput("__ACTION__:BOOK_APPOINTMENT");
+                  setTimeout(() => {
+                    const form = document.querySelector('form');
+                    form?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                  }, 100);
+                }}
+                size="sm"
+                className="flex-1 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white text-xs font-semibold shadow-md hover:shadow-lg transition-all duration-200"
+                disabled={loading}
+              >
+                <Calendar className="w-3 h-3 mr-1" />
+                Book
+              </Button>
+            </div>
+          </div>
 
           {/* Input with modern styling */}
           <form onSubmit={sendMessage} className="border-t border-border/50 p-4 bg-card/50 backdrop-blur-sm rounded-b-xl">
@@ -467,7 +636,7 @@ export default function Widget() {
                 size="icon"
                 disabled={loading || !input.trim()}
                 className="rounded-xl transition-all duration-200 hover:scale-105 shadow-lg disabled:opacity-50"
-                style={{ 
+                style={{
                   backgroundColor: settings.theme_color,
                   boxShadow: input.trim() ? `0 4px 16px ${settings.theme_color}40` : 'none'
                 }}
@@ -476,6 +645,8 @@ export default function Widget() {
               </Button>
             </div>
           </form>
+            </>
+          )}
         </Card>
       )}
     </div>

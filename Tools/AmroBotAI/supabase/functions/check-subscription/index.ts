@@ -115,22 +115,22 @@ serve(async (req) => {
       // Set maxBots based on plan type
       switch (planType) {
         case 'small-business':
-          maxBots = 3;
+          maxBots = 1;
           break;
         case 'professional':
-          maxBots = 10;
+          maxBots = 1;
           break;
         default:
           // Fallback for legacy subscriptions - check price IDs from subscription items
           const priceIds = subscription.items.data.map((item: any) => item.price.id);
           if (priceIds.includes('price_1SK972G8EcNVoEpvAuOycGqj')) {
             // Small business recurring price
-            maxBots = 3;
+            maxBots = 1;
             planType = 'small-business';
             planName = 'Small Business';
           } else if (priceIds.includes('price_1SK9TBG8EcNVoEpv4Ki7ykcE')) {
             // Professional recurring price
-            maxBots = 10;
+            maxBots = 1;
             planType = 'professional';
             planName = 'Professional';
           } else {

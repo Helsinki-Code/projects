@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
@@ -27,9 +26,10 @@ function parseUserAgent(ua: string) {
   return { deviceType, browser, os };
 }
 
-serve(async (req) => {
+Deno.serve(async (req: Request) => {
+  // This is needed if you're planning to invoke your function from a browser.
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders });
   }
 
   try {
@@ -53,10 +53,10 @@ serve(async (req) => {
 
     // Get IP for basic geolocation (in production, use a geolocation service)
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 
-               req.headers.get('x-real-ip') || 
-               'unknown';
+               req.headers.get('x-real-ip') ||
+               null;
 
-    const { error } = await supabase.from("analytics_events").insert({
+    const eventData: any = {
       chatbot_id: chatbotId,
       event_type: eventType,
       session_id: sessionId,
@@ -67,8 +67,13 @@ serve(async (req) => {
       device_type: deviceType,
       browser: browser,
       os: os,
-      geolocation: { ip }, // Store IP, can be enhanced with geolocation service
-    });
+    };
+
+    if (ip) {
+      eventData.geolocation = { ip };
+    }
+
+    const { error } = await supabase.from("analytics_events").insert(eventData);
 
     if (error) {
       console.error("Error tracking event:", error);

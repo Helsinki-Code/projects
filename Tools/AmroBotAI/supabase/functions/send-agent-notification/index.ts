@@ -77,7 +77,7 @@ serve(async (req) => {
 
     // Create a live chat session ID for tracking
     const sessionId = crypto.randomUUID();
-    const chatUrl = `${Deno.env.get('SITE_URL') || 'https://amrobotai.com'}/live-chat/${sessionId}`;
+    const chatUrl = `${Deno.env.get('SITE_URL') || 'https://test.amrobotai.com'}/live-chat/${sessionId}`;
 
     // Store the live chat session
     const { error: sessionError } = await supabase

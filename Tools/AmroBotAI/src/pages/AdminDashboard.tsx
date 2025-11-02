@@ -4,10 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  Users, Bot, Database, Activity, Settings, Shield, 
+import {
+  Users, Bot, Database, Activity, Settings, Shield,
   TrendingUp, MessageSquare, Globe, Zap, Crown, UserCog,
-  BarChart3, Search, Filter, Download, Eye, Trash2, CheckCircle2, LogOut
+  BarChart3, Search, Filter, Download, Eye, Trash2, CheckCircle2, LogOut,
+  Calendar, Ticket, Clock, Mail
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +47,8 @@ export default function AdminDashboard() {
     totalMessages: 0,
     activeUsers: 0,
     activeBots: 0,
+    totalAppointments: 0,
+    totalTickets: 0,
   });
   const [users, setUsers] = useState<any[]>([]);
   const [chatbots, setChatbots] = useState<any[]>([]);
@@ -109,6 +112,8 @@ export default function AdminDashboard() {
         { count: totalBots },
         { count: totalConversations },
         { count: totalMessages },
+        { count: totalAppointments },
+        { count: totalTickets },
         { data: usersData },
         { data: botsData },
         { data: conversationsData }
@@ -117,6 +122,8 @@ export default function AdminDashboard() {
         supabase.from("chatbots").select("*", { count: "exact", head: true }),
         supabase.from("conversations").select("*", { count: "exact", head: true }),
         supabase.from("messages").select("*", { count: "exact", head: true }),
+        supabase.from("appointments").select("*", { count: "exact", head: true }),
+        supabase.from("tickets").select("*", { count: "exact", head: true }),
         supabase.from("profiles").select("*, user_roles(role)").order("created_at", { ascending: false }),
         supabase.from("chatbots").select("*, profiles(email)").order("created_at", { ascending: false }),
         supabase.from("conversations").select("*, chatbots(name)").order("created_at", { ascending: false }).limit(50)
@@ -129,6 +136,8 @@ export default function AdminDashboard() {
         totalMessages: totalMessages || 0,
         activeUsers: usersData?.length || 0,
         activeBots: botsData?.filter(b => b.status === 'active').length || 0,
+        totalAppointments: totalAppointments || 0,
+        totalTickets: totalTickets || 0,
       });
 
       setUsers(usersData || []);
@@ -246,12 +255,14 @@ export default function AdminDashboard() {
 
       <main className="container mx-auto px-6 py-8">
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-4 mb-8">
           {[
             { icon: Users, label: "Total Users", value: stats.totalUsers, color: "text-blue-500" },
             { icon: Bot, label: "Total Bots", value: stats.totalBots, color: "text-purple-500" },
             { icon: MessageSquare, label: "Conversations", value: stats.totalConversations, color: "text-green-500" },
             { icon: Activity, label: "Messages", value: stats.totalMessages, color: "text-orange-500" },
+            { icon: Calendar, label: "Appointments", value: stats.totalAppointments, color: "text-blue-600" },
+            { icon: Ticket, label: "Tickets", value: stats.totalTickets, color: "text-red-500" },
             { icon: Users, label: "Active Users", value: stats.activeUsers, color: "text-cyan-500" },
             { icon: Zap, label: "Active Bots", value: stats.activeBots, color: "text-pink-500" },
           ].map((stat, idx) => (
@@ -270,21 +281,26 @@ export default function AdminDashboard() {
 
         {/* Main Content Tabs */}
         <Tabs defaultValue="users" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid bg-card border border-border/50 p-1">
+          <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid bg-card border border-border/50 p-1">
             <TabsTrigger value="users" className="gap-2">
               <UserCog className="w-4 h-4" />
-              <span className="hidden sm:inline">User Management</span>
-              <span className="sm:hidden">Users</span>
+              <span className="hidden sm:inline">Users</span>
             </TabsTrigger>
             <TabsTrigger value="bots" className="gap-2">
               <Bot className="w-4 h-4" />
-              <span className="hidden sm:inline">Chatbot Oversight</span>
-              <span className="sm:hidden">Bots</span>
+              <span className="hidden sm:inline">Bots</span>
             </TabsTrigger>
             <TabsTrigger value="conversations" className="gap-2">
               <MessageSquare className="w-4 h-4" />
-              <span className="hidden sm:inline">Conversations</span>
-              <span className="sm:hidden">Chats</span>
+              <span className="hidden sm:inline">Chats</span>
+            </TabsTrigger>
+            <TabsTrigger value="appointments" className="gap-2">
+              <Calendar className="w-4 h-4" />
+              <span className="hidden sm:inline">Appointments</span>
+            </TabsTrigger>
+            <TabsTrigger value="tickets" className="gap-2">
+              <Ticket className="w-4 h-4" />
+              <span className="hidden sm:inline">Tickets</span>
             </TabsTrigger>
           </TabsList>
 
@@ -493,6 +509,75 @@ export default function AdminDashboard() {
                         </TableRow>
                       ))
                     )}
+                  </TableBody>
+                </Table>
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* Appointments Tab */}
+          <TabsContent value="appointments" className="space-y-4">
+            <Card className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold">All Appointments</h3>
+                <Badge variant="outline">
+                  <Calendar className="w-3 h-3 mr-1" />
+                  System-wide view
+                </Badge>
+              </div>
+              <div className="rounded-lg border border-border/50 overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/50">
+                      <TableHead>Chatbot</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Date & Time</TableHead>
+                      <TableHead>Duration</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Meeting Link</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        Appointments feature will load data here once chatbots start booking
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* Tickets Tab */}
+          <TabsContent value="tickets" className="space-y-4">
+            <Card className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold">All Support Tickets</h3>
+                <Badge variant="outline">
+                  <Ticket className="w-3 h-3 mr-1" />
+                  System-wide view
+                </Badge>
+              </div>
+              <div className="rounded-lg border border-border/50 overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/50">
+                      <TableHead>Ticket #</TableHead>
+                      <TableHead>Chatbot</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Subject</TableHead>
+                      <TableHead>Priority</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Created</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                        Tickets feature will load data here once customers start creating support requests
+                      </TableCell>
+                    </TableRow>
                   </TableBody>
                 </Table>
               </div>

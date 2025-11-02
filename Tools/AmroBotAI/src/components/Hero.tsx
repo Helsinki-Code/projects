@@ -32,7 +32,7 @@ export const Hero = () => {
         <div className="inline-flex items-center gap-2 bg-secondary/50 backdrop-blur-sm px-6 py-3 rounded-full mb-8 border border-primary/20 shadow-[var(--shadow-card)]">
           <Sparkles className="w-5 h-5 text-primary animate-pulse" />
           <span className="text-sm font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            AmroBot AI
+            AMROBOT AI
           </span>
         </div>
         
@@ -45,13 +45,13 @@ export const Hero = () => {
         </h1>
         
         <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-4xl mx-auto leading-relaxed">
-          Deploy AI powered chatbots with custom knowledge bases, real-time analytics, and professional customization.
+          Deploy up to 5 advanced AI-powered chatbots with custom knowledge bases, real-time analytics, and professional customization.
         </p>
 
         {/* Features highlight */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 text-lg">
           <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
-            <img src={logo} alt="AmroBot AI" className="w-5 h-5" />
+            <img src={logo} alt="AmroBOT AI" className="w-5 h-5" />
             <span className="font-semibold">Deploy Professional Chatbots AI Driven</span>
           </div>
           <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50">
@@ -66,7 +66,7 @@ export const Hero = () => {
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
           <Button variant="hero" size="lg" className="group text-lg px-8 py-6 h-auto" onClick={() => navigate('/auth')}>
-            <img src={logo} alt="AmroBot AI" className="w-6 h-6 group-hover:rotate-12 transition-transform" />
+            <img src={logo} alt="AmroBOT AI" className="w-6 h-6 group-hover:rotate-12 transition-transform" />
             Start Building Now
           </Button>
           <Button variant="outline" size="lg" className="text-lg px-8 py-6 h-auto" onClick={() => navigate('/pricing')}>

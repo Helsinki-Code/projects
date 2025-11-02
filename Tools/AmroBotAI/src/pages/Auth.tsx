@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Bot, Sparkles, Lock, Mail, User as UserIcon, ArrowLeft } from "lucide-react";
+import { Bot, Sparkles, Lock, Mail, User as UserIcon } from "lucide-react";
 
 export default function Auth() {
   const [email, setEmail] = useState("");
@@ -21,6 +21,8 @@ export default function Auth() {
     const checkUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
+        // Only redirect owners to dashboard
+        // Team members use separate login page
         navigate("/dashboard");
       }
     };
@@ -33,7 +35,7 @@ export default function Auth() {
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
@@ -44,6 +46,8 @@ export default function Auth() {
           title: "Welcome back!",
           description: "Successfully signed in",
         });
+
+        // This is OWNER login only - always go to dashboard
         navigate("/dashboard");
       } else {
         const { error } = await supabase.auth.signUp({
@@ -94,17 +98,6 @@ export default function Auth() {
         ))}
       </div>
 
-      {/* Back to Home Button */}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="absolute top-4 left-4 z-10 text-white hover:text-primary hover:bg-white/10"
-        onClick={() => navigate("/")}
-      >
-        <ArrowLeft className="w-4 h-4 mr-2" />
-        Back to Home
-      </Button>
-
       <Card className="w-full max-w-md relative z-10 bg-card/80 backdrop-blur-xl border-border/50 shadow-[var(--shadow-elegant)]">
         <div className="p-8 space-y-6">
           <div className="flex flex-col items-center gap-4">
@@ -116,7 +109,7 @@ export default function Auth() {
             </div>
             <div className="text-center">
               <h1 className="text-3xl font-black bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                AmroBot AI
+                AmroBOT AI
               </h1>
               <div className="flex items-center gap-2 justify-center mt-2">
                 <Sparkles className="w-4 h-4 text-primary" />
@@ -214,7 +207,7 @@ export default function Auth() {
             </div>
             <div className="relative flex justify-center text-xs">
               <span className="bg-card px-2 text-muted-foreground">
-                {isLogin ? "New to AmroBot AI?" : "Already have an account?"}
+                {isLogin ? "New to AmroBOT AI?" : "Already have an account?"}
               </span>
             </div>
           </div>

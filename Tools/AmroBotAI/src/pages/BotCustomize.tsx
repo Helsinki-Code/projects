@@ -133,7 +133,7 @@ export default function BotCustomize() {
     ? `http://localhost:8080/widget/${id}`
     : `${window.location.origin}/widget/${id}`;
   
-  const embedCode = `<!-- AmroBot AI Chatbot Widget -->
+  const embedCode = `<!-- AmroBOT Chatbot Widget -->
 <iframe 
   src="${widgetUrl}" 
   style="position: fixed; ${positionStyles[position as keyof typeof positionStyles]} border: none; z-index: 9999;" 
@@ -354,8 +354,8 @@ export default function BotCustomize() {
               {/* Branding Toggle */}
               <div className="flex items-center justify-between p-4 bg-black/20 rounded-xl border border-cyan-400/20 backdrop-blur-sm">
                 <div>
-                  <Label htmlFor="branding" className="text-cyan-300 font-bold text-sm uppercase tracking-wide">Show AmroBot AI Branding</Label>
-                  <p className="text-xs text-cyan-400/60 mt-1">Display powered by AmroBot AI</p>
+                  <Label htmlFor="branding" className="text-cyan-300 font-bold text-sm uppercase tracking-wide">Show AmroBOT Branding</Label>
+                  <p className="text-xs text-cyan-400/60 mt-1">Display powered by AmroBOT</p>
                 </div>
                 <Switch
                   id="branding"

@@ -233,7 +233,7 @@ export default function Contact() {
               <h3 className="font-bold mb-4">Legal</h3>
               <div className="space-y-2">
                 <a href="/terms" className="block text-sm text-muted-foreground hover:text-primary">Terms</a>
-                <a href="/privacy" className="block text-sm text-muted-foreground hover:text-primary">Privacy</a>
+                <a href="/privacy-policy" className="block text-sm text-muted-foreground hover:text-primary">Privacy</a>
               </div>
             </div>
             <div>

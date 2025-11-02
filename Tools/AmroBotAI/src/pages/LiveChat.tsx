@@ -1,235 +1,366 @@
+/**
+ * LIVE CHAT AGENT INTERFACE - COMPLETELY REBUILT
+ * Neon Cyan Dark Theme | Auto-Join | Real-Time | Full Chat History
+ */
+
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { User, MessageCircle, Send, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { User, MessageCircle, Send, Clock, Phone, Mail, X, UserPlus, Users as UsersIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface LiveChatSession {
   id: string;
   chatbot_id: string;
+  conversation_id: string;
   customer_name?: string;
   customer_email?: string;
-  is_vip: boolean;
+  customer_phone?: string;
   escalation_reason: string;
   ai_summary: string;
-  session_status: 'waiting' | 'active' | 'ended' | 'abandoned';
+  session_status: 'waiting' | 'active' | 'ended';
   human_joined: boolean;
-  human_joined_at?: string;
+  owner_id?: string;
   created_at: string;
-  session_ended_at?: string;
 }
 
 interface Message {
   id: string;
   content: string;
   sender_type: 'customer' | 'human' | 'system';
+  sender_name?: string;
   created_at: string;
 }
 
 export default function LiveChat() {
   const { sessionId } = useParams<{ sessionId: string }>();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
   const [session, setSession] = useState<LiveChatSession | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isConnected, setIsConnected] = useState(false);
+  const [sending, setSending] = useState(false);
   const [isAgent, setIsAgent] = useState(false);
-  const [joiningAsAgent, setJoiningAsAgent] = useState(false);
+  const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [activeParticipants, setActiveParticipants] = useState<any[]>([]);
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
+  const [selectedTeamMember, setSelectedTeamMember] = useState<string>('');
+  const [forceUpdate, setForceUpdate] = useState(0);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const channelRef = useRef<any>(null);
+  const messagesRef = useRef<Message[]>([]);
 
-  // Auto-scroll to bottom when new messages arrive
+  // Auto-scroll to bottom
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
   };
 
+  // Sync messages to ref
   useEffect(() => {
+    messagesRef.current = messages;
     scrollToBottom();
   }, [messages]);
 
-  // Load session data
+  // Load session and auto-join
   useEffect(() => {
     if (!sessionId) return;
+    loadSessionAndJoin();
 
-    const loadSession = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('live_chat_sessions')
-          .select('*')
-          .eq('id', sessionId)
-          .single();
-
-        if (error || !data) {
-          setError('Chat session not found or has expired.');
-          return;
-        }
-
-        setSession(data);
-        setIsConnected(data.human_joined);
-
-        // Load existing messages from database
-        const { data: existingMessages, error: messagesError } = await supabase
-          .from('live_chat_messages')
-          .select('*')
-          .eq('session_id', sessionId)
-          .order('created_at', { ascending: true });
-
-        if (messagesError) {
-          console.error('Failed to load messages:', messagesError);
-          // Still continue with initial message if loading fails
-        }
-
-        if (existingMessages && existingMessages.length > 0) {
-          // Use existing messages from database
-          const messages = existingMessages.map(msg => ({
-            id: msg.id,
-            content: msg.content,
-            sender_type: msg.sender_type,
-            created_at: msg.created_at
-          }));
-          setMessages(messages);
-        } else {
-          // Create initial system messages if none exist
-          const welcomeMessage = {
-            session_id: sessionId,
-            content: `Welcome to live chat support! ${data.human_joined
-              ? 'A human agent has joined the chat.'
-              : 'Please wait while we connect you with a human agent.'}`,
-            sender_type: 'system',
-            sender_name: 'System'
-          };
-
-          const messagesToInsert = [welcomeMessage];
-
-          if (data.ai_summary) {
-            messagesToInsert.push({
-              session_id: sessionId,
-              content: `Context: ${data.ai_summary}`,
-              sender_type: 'system',
-              sender_name: 'System'
-            });
-          }
-
-          // Insert initial messages to database
-          const { data: insertedMessages, error: insertError } = await supabase
-            .from('live_chat_messages')
-            .insert(messagesToInsert)
-            .select();
-
-          if (insertError) {
-            console.error('Failed to save initial messages:', insertError);
-          }
-
-          // Set messages in state (real-time subscription will also pick these up)
-          if (insertedMessages) {
-            const messages = insertedMessages.map(msg => ({
-              id: msg.id,
-              content: msg.content,
-              sender_type: msg.sender_type,
-              created_at: msg.created_at
-            }));
-            setMessages(messages);
-          }
-        }
-      } catch (err) {
-        setError('Failed to load chat session.');
-        console.error('Session load error:', err);
-      } finally {
-        setLoading(false);
+    return () => {
+      if (channelRef.current) {
+        channelRef.current.unsubscribe();
       }
     };
-
-    loadSession();
   }, [sessionId]);
 
-  // Function for agent to join the chat
-  const joinAsAgent = async () => {
-    if (!sessionId || !session) return;
-
-    setJoiningAsAgent(true);
+  const loadSessionAndJoin = async () => {
     try {
-      const { error } = await supabase
-        .from('live_chat_sessions')
-        .update({
-          human_joined: true,
-          human_joined_at: new Date().toISOString(),
-          session_status: 'active'
-        })
-        .eq('id', sessionId);
+      setLoading(true);
 
-      if (error) {
-        console.error('Failed to join as agent:', error);
-        alert('Failed to join chat. Please try again.');
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({
+          variant: "destructive",
+          title: "Authentication required",
+          description: "Please log in to access this chat.",
+        });
+        navigate('/login');
         return;
       }
 
+      // Load session
+      const { data: sessionData, error: sessionError } = await supabase
+        .from('live_chat_sessions')
+        .select('*')
+        .eq('id', sessionId)
+        .single();
+
+      if (sessionError || !sessionData) {
+        toast({
+          variant: "destructive",
+          title: "Chat not found",
+          description: "This chat session does not exist or has expired.",
+        });
+        return;
+      }
+
+      // Check if user is owner OR team member
+      const { data: chatbot } = await supabase
+        .from('chatbots')
+        .select('user_id')
+        .eq('id', sessionData.chatbot_id)
+        .maybeSingle();
+
+      const isOwner = chatbot && chatbot.user_id === user.id;
+
+      // Check if user is a team member for this chatbot
+      const { data: teamMember } = await supabase
+        .from('team_members')
+        .select('id')
+        .eq('chatbot_id', sessionData.chatbot_id)
+        .eq('email', user.email)
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (!isOwner && !teamMember) {
+        toast({
+          variant: "destructive",
+          title: "Access denied",
+          description: "You don't have permission to access this chat.",
+        });
+        navigate('/dashboard');
+        return;
+      }
+
+      console.log('✅ Access granted:', isOwner ? 'Owner' : 'Team Member');
+      setSession(sessionData);
       setIsAgent(true);
-      setIsConnected(true);
 
-      // Add system message about agent joining
-      const joinMessage = {
-        id: `system-agent-joined-${Date.now()}`,
-        content: 'Agent has joined the chat and will assist you now.',
-        sender_type: 'system' as const,
-        created_at: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, joinMessage]);
+      // AUTO-JOIN if not already joined
+      if (!sessionData.human_joined && sessionData.session_status === 'waiting') {
+        console.log('🤖 AUTO-JOINING as agent...');
 
-    } catch (err) {
-      console.error('Error joining as agent:', err);
-      alert('Failed to join chat. Please try again.');
+        const { error: updateError } = await supabase
+          .from('live_chat_sessions')
+          .update({
+            human_joined: true,
+            human_joined_at: new Date().toISOString(),
+            session_status: 'active',
+            agent_name: user.email?.split('@')[0] || 'Agent',
+            owner_id: user.id
+          })
+          .eq('id', sessionId);
+
+        if (updateError) {
+          console.error('Failed to join:', updateError);
+        } else {
+          // Add join message
+          await supabase
+            .from('live_chat_messages')
+            .insert({
+              session_id: sessionId,
+              content: '✅ Agent has joined the chat and is ready to help you!',
+              sender_type: 'system',
+              sender_name: 'System',
+            });
+        }
+      }
+
+      // Load messages
+      await loadMessages();
+
+      // Load team members - PASS sessionData directly to avoid state timing issue
+      await loadTeamMembers(sessionData);
+
+      // Load active participants
+      await loadActiveParticipants();
+
+      // Setup real-time
+      setupRealtime();
+
+    } catch (error: any) {
+      console.error('Error loading session:', error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to load chat session",
+      });
     } finally {
-      setJoiningAsAgent(false);
+      setLoading(false);
     }
   };
 
-  // Set up real-time subscription for session updates
-  useEffect(() => {
-    if (!sessionId) return;
+  const loadMessages = async () => {
+    const { data: msgs, error } = await supabase
+      .from('live_chat_messages')
+      .select('*')
+      .eq('session_id', sessionId)
+      .order('created_at', { ascending: true });
 
-    const sessionSubscription = supabase
-      .channel(`live-chat-session-${sessionId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'live_chat_sessions',
-          filter: `id=eq.${sessionId}`
-        },
-        (payload) => {
-          const updatedSession = payload.new as LiveChatSession;
-          setSession(updatedSession);
+    if (error) {
+      console.error('Failed to load messages:', error);
+      return;
+    }
 
-          // Notify when human joins
-          if (updatedSession.human_joined && !isConnected) {
-            setIsConnected(true);
-            const joinMessage = {
-              id: `system-human-joined-${Date.now()}`,
-              content: 'A human agent has joined the chat! They will assist you now.',
-              sender_type: 'system' as const,
-              created_at: new Date().toISOString()
-            };
-            setMessages(prev => [...prev, joinMessage]);
-          }
+    if (msgs && msgs.length > 0) {
+      const mappedMessages = msgs.map(m => ({
+        id: m.id,
+        content: m.content,
+        sender_type: m.sender_type,
+        sender_name: m.sender_name,
+        created_at: m.created_at
+      }));
+      messagesRef.current = mappedMessages;
+      setMessages(mappedMessages);
+    }
+  };
 
-          // Notify when session ends
-          if (updatedSession.session_status === 'ended') {
-            const endMessage = {
-              id: `system-session-ended-${Date.now()}`,
-              content: 'This chat session has been ended. Thank you for contacting us!',
-              sender_type: 'system' as const,
-              created_at: new Date().toISOString()
-            };
-            setMessages(prev => [...prev, endMessage]);
-          }
+  const loadTeamMembers = async (sessionData?: LiveChatSession) => {
+    // Use passed sessionData or fall back to state
+    const currentSession = sessionData || session;
+    if (!currentSession) {
+      console.log('⚠️ No session available to load team members');
+      return;
+    }
+
+    console.log('🔍 Loading team members for chatbot:', currentSession.chatbot_id);
+
+    const { data, error } = await supabase
+      .from('team_members')
+      .select('*')
+      .eq('chatbot_id', currentSession.chatbot_id)
+      .eq('is_active', true);
+
+    console.log('👥 Team members loaded:', { data, error, count: data?.length || 0 });
+
+    if (error) {
+      console.error('❌ Failed to load team:', error);
+      return;
+    }
+
+    setTeamMembers(data || []);
+  };
+
+  const loadActiveParticipants = async () => {
+    const { data, error } = await supabase
+      .from('live_chat_participants')
+      .select('*')
+      .eq('session_id', sessionId)
+      .eq('is_active', true);
+
+    if (error) {
+      console.error('Failed to load participants:', error);
+      return;
+    }
+
+    setActiveParticipants(data || []);
+  };
+
+  const inviteTeammate = async () => {
+    if (!selectedTeamMember) {
+      toast({
+        variant: "destructive",
+        title: "Select a team member",
+        description: "Please choose someone to invite",
+      });
+      return;
+    }
+
+    try {
+      const member = teamMembers.find(m => m.id === selectedTeamMember);
+      if (!member) return;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Add participant
+      const { error } = await supabase
+        .from('live_chat_participants')
+        .insert({
+          session_id: sessionId,
+          team_member_id: member.id,
+          agent_name: member.name,
+          agent_email: member.email,
+          invited_by: user.id,
+          is_active: true
+        });
+
+      if (error) throw error;
+
+      // Send detailed invitation email with chat history
+      const { error: emailError } = await supabase.functions.invoke('send-team-invite', {
+        body: {
+          sessionId: sessionId,
+          teamMemberEmail: member.email,
+          teamMemberName: member.name,
+          invitedBy: user.email
         }
-      )
-      .subscribe();
+      });
 
-    // Set up real-time subscription for new messages
-    const messagesSubscription = supabase
-      .channel(`live-chat-messages-${sessionId}`)
+      if (emailError) {
+        console.error('Failed to send invite email:', emailError);
+      } else {
+        console.log('✅ Team invite email sent to:', member.email);
+      }
+
+      toast({
+        title: "Teammate invited",
+        description: `${member.name} has been notified and can join the chat`,
+      });
+
+      setIsInviteDialogOpen(false);
+      setSelectedTeamMember('');
+      loadActiveParticipants();
+    } catch (error: any) {
+      console.error('Failed to invite:', error);
+      toast({
+        variant: "destructive",
+        title: "Failed to invite",
+        description: error.message,
+      });
+    }
+  };
+
+  const setupRealtime = () => {
+    console.log('🔄 Setting up realtime subscriptions for session:', sessionId);
+    console.log('🔄 Removing any existing channel subscriptions...');
+
+    // Remove any existing subscriptions first
+    if (channelRef.current) {
+      supabase.removeChannel(channelRef.current);
+    }
+
+    const channel = supabase
+      .channel(`live-chat-${sessionId}`, {
+        config: {
+          broadcast: { self: true },
+          presence: { key: sessionId }
+        }
+      })
       .on(
         'postgres_changes',
         {
@@ -239,66 +370,195 @@ export default function LiveChat() {
           filter: `session_id=eq.${sessionId}`
         },
         (payload) => {
-          const newMessage = payload.new;
-          console.log('New message received:', newMessage);
+          console.log('🔥🔥🔥 REALTIME CALLBACK TRIGGERED! 🔥🔥🔥');
+          console.log('📨 Full payload:', JSON.stringify(payload, null, 2));
+          console.log('📨 Message data:', payload.new);
 
-          // Add the new message to the messages state
-          setMessages(prev => [
-            ...prev,
-            {
-              id: newMessage.id,
-              content: newMessage.content,
-              sender_type: newMessage.sender_type,
-              created_at: newMessage.created_at
-            }
-          ]);
+          const newMsg = payload.new as any;
+          console.log('📨 Message ID:', newMsg.id);
+          console.log('📨 Message content:', newMsg.content);
+
+          // Get current messages from ref (always up to date)
+          const currentMessages = messagesRef.current;
+          console.log('📨 Current messages in REF:', currentMessages.length);
+          console.log('📨 Current messages IDs:', currentMessages.map(m => m.id));
+
+          // Check if message already exists
+          const exists = currentMessages.some(m => m.id === newMsg.id);
+          console.log('📨 Does message exist?', exists);
+
+          if (exists) {
+            console.log('⚠️⚠️⚠️ DUPLICATE - SKIPPING!');
+            return;
+          }
+
+          console.log('✅✅✅ ADDING MESSAGE NOW!');
+          const newMessage: Message = {
+            id: newMsg.id,
+            content: newMsg.content,
+            sender_type: newMsg.sender_type,
+            sender_name: newMsg.sender_name || 'Unknown',
+            created_at: newMsg.created_at
+          };
+
+          console.log('📨 New message object:', newMessage);
+
+          // Update both state and ref
+          const updated = [...currentMessages, newMessage];
+          console.log('📨 Updated array length:', updated.length);
+
+          messagesRef.current = updated;
+          console.log('📨 Ref updated!');
+
+          setMessages(updated);
+          console.log('📨 State updated!');
+
+          console.log('✅ FINAL COUNT:', updated.length);
+
+          // Trigger scroll and force re-render
+          setTimeout(scrollToBottom, 100);
+          setForceUpdate(prev => {
+            console.log('🔄 Force update triggered, prev:', prev);
+            return prev + 1;
+          });
+
+          console.log('🎉🎉🎉 MESSAGE PROCESSING COMPLETE! 🎉🎉🎉');
         }
       )
-      .subscribe();
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'live_chat_sessions',
+          filter: `id=eq.${sessionId}`
+        },
+        (payload) => {
+          const updated = payload.new as LiveChatSession;
+          setSession(updated);
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'live_chat_participants',
+          filter: `session_id=eq.${sessionId}`
+        },
+        (payload) => {
+          const newParticipant = payload.new;
+          console.log('🔔 New team member joined:', newParticipant);
 
-    return () => {
-      sessionSubscription.unsubscribe();
-      messagesSubscription.unsubscribe();
-    };
-  }, [sessionId, isConnected]);
+          // Add system message about team member joining
+          const joinMsg = {
+            id: `system-join-${Date.now()}`,
+            content: `🎉 ${newParticipant.agent_name} has joined the chat to assist!`,
+            sender_type: 'system',
+            sender_name: 'System',
+            created_at: new Date().toISOString()
+          };
+
+          setMessages(prev => [...prev, joinMsg]);
+
+          // Reload active participants
+          loadActiveParticipants();
+
+          // Show toast notification
+          toast({
+            title: "Team member joined",
+            description: `${newParticipant.agent_name} is now in the chat`,
+          });
+        }
+      )
+      .subscribe((status, err) => {
+        console.log('📡 Realtime subscription status:', status);
+        if (err) {
+          console.error('❌ Subscription error:', err);
+        }
+        if (status === 'SUBSCRIBED') {
+          console.log('✅ Successfully subscribed to live chat channel!');
+        } else if (status === 'CHANNEL_ERROR') {
+          console.error('❌ Channel error - subscription failed!');
+          toast({
+            variant: 'destructive',
+            title: 'Connection Error',
+            description: 'Real-time updates may not work. Try refreshing the page.',
+          });
+        } else if (status === 'TIMED_OUT') {
+          console.error('⏱️ Subscription timed out!');
+        } else if (status === 'CLOSED') {
+          console.log('🔌 Channel closed');
+        }
+      });
+
+    channelRef.current = channel;
+    console.log('✅ Realtime channel setup complete');
+  };
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim() || !session) return;
+    if (!newMessage.trim() || !isAgent || sending) return;
 
-    const messageContent = newMessage.trim();
-    const senderType = isAgent ? 'human' : 'customer';
-
+    const content = newMessage.trim();
     setNewMessage('');
-    // Focus back on input
-    setTimeout(() => inputRef.current?.focus(), 100);
+    setSending(true);
 
     try {
-      // Save message to database
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('live_chat_messages')
         .insert({
           session_id: sessionId,
-          content: messageContent,
-          sender_type: senderType,
-          sender_name: isAgent ? 'Agent' : 'Customer'
+          content,
+          sender_type: 'human',
+          sender_name: 'Agent'
+        });
+
+      if (error) throw error;
+
+      setTimeout(() => inputRef.current?.focus(), 100);
+    } catch (error: any) {
+      console.error('Failed to send:', error);
+      setNewMessage(content);
+      toast({
+        variant: "destructive",
+        title: "Failed to send message",
+        description: "Please try again",
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const endSession = async () => {
+    if (!window.confirm('End this chat session?')) return;
+
+    try {
+      await supabase
+        .from('live_chat_sessions')
+        .update({
+          session_status: 'ended',
+          session_ended_at: new Date().toISOString(),
         })
-        .select()
-        .single();
+        .eq('id', sessionId);
 
-      if (error) {
-        console.error('Failed to send message:', error);
-        alert('Failed to send message. Please try again.');
-        setNewMessage(messageContent); // Restore message
-        return;
-      }
+      await supabase
+        .from('live_chat_messages')
+        .insert({
+          session_id: sessionId,
+          content: '🏁 Chat session ended. Thank you!',
+          sender_type: 'system',
+          sender_name: 'System',
+        });
 
-      console.log('Message sent successfully:', data);
+      toast({
+        title: "Session ended",
+        description: "Redirecting to dashboard...",
+      });
 
-    } catch (err) {
-      console.error('Error sending message:', err);
-      alert('Failed to send message. Please try again.');
-      setNewMessage(messageContent); // Restore message
+      setTimeout(() => navigate('/live-chat-dashboard'), 2000);
+    } catch (error) {
+      console.error('Failed to end session:', error);
     }
   };
 
@@ -309,176 +569,244 @@ export default function LiveChat() {
     });
   };
 
-  const getStatusIcon = () => {
-    if (!session) return null;
-
-    switch (session.session_status) {
-      case 'waiting':
-        return <Clock className="w-4 h-4 text-yellow-500" />;
-      case 'active':
-        return <CheckCircle2 className="w-4 h-4 text-green-500" />;
-      case 'ended':
-        return <CheckCircle2 className="w-4 h-4 text-gray-500" />;
-      case 'abandoned':
-        return <AlertCircle className="w-4 h-4 text-red-500" />;
-      default:
-        return null;
-    }
-  };
-
-  const getStatusText = () => {
-    if (!session) return '';
-
-    switch (session.session_status) {
-      case 'waiting':
-        return 'Waiting for agent...';
-      case 'active':
-        return isConnected ? 'Connected with agent' : 'Agent joining...';
-      case 'ended':
-        return 'Chat ended';
-      case 'abandoned':
-        return 'No agents available';
-      default:
-        return '';
-    }
-  };
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full mx-4">
-          <div className="animate-pulse">
-            <div className="flex items-center space-x-3 mb-6">
-              <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
-              <div>
-                <div className="h-4 bg-gray-200 rounded w-32 mb-2"></div>
-                <div className="h-3 bg-gray-200 rounded w-24"></div>
-              </div>
-            </div>
-            <div className="space-y-3">
-              <div className="h-4 bg-gray-200 rounded w-full"></div>
-              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-            </div>
-          </div>
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-cyan-400 text-lg font-semibold">Loading chat...</p>
         </div>
       </div>
     );
   }
 
-  if (error) {
+  if (!session) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full mx-4 text-center">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Chat Unavailable</h2>
-          <p className="text-gray-600">{error}</p>
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <X className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-white mb-2">Chat Not Found</h2>
+          <p className="text-gray-400 mb-6">This chat session does not exist.</p>
+          <Button onClick={() => navigate('/dashboard')} className="bg-cyan-500 hover:bg-cyan-600">
+            Go to Dashboard
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b shadow-sm">
-        <div className="max-w-4xl mx-auto px-4 py-4">
+    <div className="min-h-screen bg-gray-900 flex flex-col">
+      {/* HEADER - NEON CYAN */}
+      <div className="bg-gray-800 border-b-2 border-cyan-400 shadow-lg shadow-cyan-500/20">
+        <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                <MessageCircle className="w-5 h-5 text-blue-600" />
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-cyan-400 to-cyan-600 rounded-full flex items-center justify-center shadow-lg shadow-cyan-500/50">
+                <MessageCircle className="w-6 h-6 text-gray-900" />
               </div>
               <div>
-                <h1 className="text-lg font-semibold text-gray-900">Live Chat Support</h1>
-                <div className="flex items-center space-x-2 text-sm text-gray-600">
-                  {getStatusIcon()}
-                  <span>{getStatusText()}</span>
+                <h1 className="text-xl font-bold text-cyan-400">Live Chat Support</h1>
+                <div className="flex items-center space-x-2">
+                  <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                  <span className="text-sm text-green-400 font-semibold">
+                    {session.session_status === 'active' ? 'Active' : session.session_status === 'ended' ? 'Ended' : 'Waiting'}
+                  </span>
                 </div>
               </div>
             </div>
+
             <div className="flex items-center space-x-3">
-              {session?.is_vip && (
-                <div className="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-sm font-medium">
-                  VIP Customer
+              <div className="bg-cyan-500/20 text-cyan-400 px-4 py-2 rounded-lg text-sm font-semibold border border-cyan-500/30">
+                You're the Agent
+              </div>
+
+              {/* Active Participants */}
+              {activeParticipants.length > 0 && (
+                <div className="flex items-center space-x-2 bg-gray-700/50 px-3 py-2 rounded-lg border border-cyan-500/20">
+                  <UsersIcon className="w-4 h-4 text-cyan-400" />
+                  <span className="text-sm text-cyan-400 font-semibold">
+                    +{activeParticipants.length} teammate{activeParticipants.length !== 1 ? 's' : ''}
+                  </span>
                 </div>
               )}
-              {!isConnected && !isAgent && session?.session_status === 'waiting' && (
-                <button
-                  onClick={joinAsAgent}
-                  disabled={joiningAsAgent}
-                  className="bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center space-x-2 transition-colors"
+
+              {/* Invite Teammate Dialog - ALWAYS SHOW */}
+              {session.session_status !== 'ended' && (
+                <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button
+                      className="bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white font-bold shadow-lg"
+                    >
+                      <UserPlus className="w-5 h-5 mr-2" />
+                      Invite Team Member
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="bg-gray-800 border-cyan-500/30">
+                    <DialogHeader>
+                      <DialogTitle className="text-cyan-400 text-xl">Invite Team Member</DialogTitle>
+                      <DialogDescription className="text-gray-400">
+                        Invite a team member to join this live chat session
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 mt-4">
+                      {teamMembers.length === 0 ? (
+                        <div className="text-center py-8">
+                          <UsersIcon className="w-16 h-16 text-gray-600 mx-auto mb-4" />
+                          <p className="text-gray-400 mb-2">No team members available</p>
+                          <p className="text-sm text-gray-500 mb-4">Add team members in Team Management first</p>
+                          <Button
+                            onClick={() => navigate('/team-management')}
+                            className="bg-cyan-500 hover:bg-cyan-600 text-white"
+                          >
+                            Go to Team Management
+                          </Button>
+                        </div>
+                      ) : (
+                        <>
+                          <div>
+                            <label className="text-sm text-gray-400 font-semibold mb-2 block">
+                              Select Team Member
+                            </label>
+                            <Select value={selectedTeamMember} onValueChange={setSelectedTeamMember}>
+                              <SelectTrigger className="bg-gray-900 border-cyan-500/30 text-white">
+                                <SelectValue placeholder="Choose a team member" />
+                              </SelectTrigger>
+                              <SelectContent className="bg-gray-800 border-cyan-500/30">
+                                {teamMembers.map((member) => (
+                                  <SelectItem key={member.id} value={member.id}>
+                                    {member.name} ({member.email})
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <Button
+                            onClick={inviteTeammate}
+                            disabled={!selectedTeamMember}
+                            className="w-full bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white font-bold disabled:opacity-50"
+                          >
+                            <UserPlus className="w-4 h-4 mr-2" />
+                            Send Invitation
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
+
+              {session.session_status !== 'ended' && (
+                <Button
+                  onClick={endSession}
+                  variant="destructive"
+                  className="bg-red-600 hover:bg-red-700"
                 >
-                  {joiningAsAgent ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
-                      <span>Joining...</span>
-                    </>
-                  ) : (
-                    <>
-                      <User className="w-4 h-4" />
-                      <span>Join as Agent</span>
-                    </>
-                  )}
-                </button>
-              )}
-              {isAgent && (
-                <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium flex items-center space-x-1">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>You're the Agent</span>
-                </div>
+                  End Chat
+                </Button>
               )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Chat Container */}
-      <div className="max-w-4xl mx-auto h-[calc(100vh-120px)] flex flex-col">
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      {/* CUSTOMER INFO PANEL - DARK WITH CYAN ACCENTS */}
+      <div className="max-w-7xl mx-auto w-full px-4 py-4">
+        <div className="bg-gray-800 rounded-lg border border-cyan-500/30 p-4 shadow-lg">
+          <h3 className="text-lg font-bold text-cyan-400 mb-3">Customer Information</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <p className="text-sm text-gray-400 font-semibold">Name</p>
+              <p className="text-white font-medium">{session.customer_name || 'Anonymous'}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Mail className="w-4 h-4 text-cyan-400" />
+              <div>
+                <p className="text-sm text-gray-400 font-semibold">Email</p>
+                <p className="text-white font-medium text-sm">{session.customer_email || 'Not provided'}</p>
+              </div>
+            </div>
+            {session.customer_phone && (
+              <div className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-cyan-400" />
+                <div>
+                  <p className="text-sm text-gray-400 font-semibold">Phone</p>
+                  <p className="text-white font-medium text-sm">{session.customer_phone}</p>
+                </div>
+              </div>
+            )}
+          </div>
+          {session.escalation_reason && (
+            <div className="mt-4 bg-cyan-500/10 border border-cyan-500/30 rounded-lg p-3">
+              <p className="text-sm text-cyan-400 font-semibold">📌 Reason</p>
+              <p className="text-white text-sm mt-1">{session.escalation_reason}</p>
+            </div>
+          )}
+          {session.ai_summary && (
+            <div className="mt-3 bg-cyan-500/10 border border-cyan-500/30 rounded-lg p-3">
+              <p className="text-sm text-cyan-400 font-semibold">📋 Chat History Summary</p>
+              <p className="text-white text-sm mt-1 whitespace-pre-wrap">{session.ai_summary}</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* MESSAGES - DARK WITH NEON CYAN */}
+      <div className="flex-1 max-w-7xl mx-auto w-full px-4 py-4 overflow-hidden flex flex-col">
+        <div className="bg-gray-950 rounded-lg border-2 border-cyan-500/30 flex-1 overflow-y-auto p-6 space-y-4 shadow-inner">
           {messages.map((message) => (
             <div
               key={message.id}
-              className={`flex ${
-                message.sender_type === 'customer' ? 'justify-end' : 'justify-start'
-              }`}
+              className={`flex ${message.sender_type === 'customer' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}
             >
-              <div className="flex items-end space-x-2 max-w-xs lg:max-w-md">
+              <div className="flex items-start space-x-3 max-w-xl lg:max-w-2xl">
                 {message.sender_type !== 'customer' && (
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg ${
                     message.sender_type === 'system'
-                      ? 'bg-gray-100'
-                      : 'bg-green-100'
+                      ? 'bg-yellow-500 border-2 border-yellow-400'
+                      : 'bg-gradient-to-br from-cyan-400 to-cyan-600 border-2 border-cyan-300'
                   }`}>
                     {message.sender_type === 'system' ? (
-                      <MessageCircle className="w-4 h-4 text-gray-600" />
+                      <MessageCircle className="w-5 h-5 text-gray-900" />
                     ) : (
-                      <User className="w-4 h-4 text-green-600" />
+                      <User className="w-5 h-5 text-gray-900" />
                     )}
                   </div>
                 )}
-                <div
-                  className={`rounded-lg px-4 py-2 ${
-                    message.sender_type === 'customer'
-                      ? 'bg-blue-600 text-white'
-                      : message.sender_type === 'system'
-                      ? 'bg-gray-100 text-gray-800'
-                      : 'bg-green-500 text-white'
-                  }`}
-                >
-                  <p className="text-sm">{message.content}</p>
-                  <p className={`text-xs mt-1 ${
-                    message.sender_type === 'customer'
-                      ? 'text-blue-200'
-                      : message.sender_type === 'system'
-                      ? 'text-gray-500'
-                      : 'text-green-200'
-                  }`}>
-                    {formatTime(message.created_at)}
-                  </p>
+                <div className={message.sender_type === 'customer' ? 'order-2' : 'order-1'}>
+                  <div className={`rounded-xl px-5 py-4 shadow-lg border-2 ${
+                      message.sender_type === 'customer'
+                        ? 'bg-blue-600 text-white border-blue-500' // Customer: blue
+                        : message.sender_type === 'system'
+                          ? 'bg-yellow-500/20 text-yellow-200 border-yellow-500/50' // System: yellow
+                          : 'bg-cyan-500 text-gray-900 border-cyan-400 font-bold' // Agent: NEON CYAN!
+                    }`}>
+                    {message.sender_type === 'human' && (
+                      <p className="text-xs font-bold text-gray-900 mb-1.5">You (Agent)</p>
+                    )}
+                    <p className={`text-base leading-relaxed whitespace-pre-wrap break-words font-semibold ${
+                      message.sender_type === 'customer'
+                        ? 'text-white'
+                        : message.sender_type === 'system'
+                          ? 'text-yellow-200'
+                          : 'text-gray-900' // Agent text: DARK on NEON CYAN
+                    }`}>
+                      {message.content}
+                    </p>
+                    <p className={`text-xs mt-2.5 font-medium ${
+                      message.sender_type === 'customer'
+                        ? 'text-blue-200'
+                        : message.sender_type === 'system'
+                          ? 'text-yellow-300'
+                          : 'text-gray-800'
+                    }`}>
+                      {formatTime(message.created_at)}
+                    </p>
+                  </div>
                 </div>
                 {message.sender_type === 'customer' && (
-                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                    <User className="w-4 h-4 text-blue-600" />
+                  <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0 order-1 shadow-lg border-2 border-blue-500">
+                    <User className="w-5 h-5 text-white" />
                   </div>
                 )}
               </div>
@@ -486,34 +814,41 @@ export default function LiveChat() {
           ))}
           <div ref={messagesEndRef} />
         </div>
+      </div>
 
-        {/* Input Area */}
-        <div className="border-t bg-white p-4">
-          <form onSubmit={sendMessage} className="flex space-x-2">
-            <input
-              ref={inputRef}
-              type="text"
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              placeholder={
-                session?.session_status === 'ended'
-                  ? 'Chat has ended'
-                  : isConnected
-                  ? 'Type your message...'
-                  : 'Waiting for agent to join...'
-              }
-              disabled={session?.session_status === 'ended' || !isConnected}
-              className="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-            />
-            <button
-              type="submit"
-              disabled={!newMessage.trim() || session?.session_status === 'ended' || !isConnected}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
-            >
-              <Send className="w-5 h-5" />
-            </button>
+      {/* INPUT AREA - NEON CYAN */}
+      <div className="max-w-7xl mx-auto w-full px-4 py-4">
+        {session.session_status === 'ended' ? (
+          <div className="bg-gray-800 border border-gray-700 rounded-lg p-4">
+            <p className="text-gray-400 text-center font-semibold">Chat session has ended.</p>
+          </div>
+        ) : (
+          <form onSubmit={sendMessage} className="bg-gray-800 rounded-lg border-2 border-cyan-500/50 p-4 shadow-lg shadow-cyan-500/10">
+            <div className="flex gap-3">
+              <Input
+                ref={inputRef}
+                type="text"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                placeholder="Type your message to the customer..."
+                disabled={sending}
+                className="flex-1 bg-gray-900 border-2 border-cyan-500/30 rounded-xl px-5 py-3 text-base font-semibold focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/50 text-white placeholder-gray-500"
+                autoFocus
+              />
+              <Button
+                type="submit"
+                disabled={!newMessage.trim() || sending}
+                className="bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-gray-900 px-8 py-3 rounded-xl font-bold text-base shadow-lg shadow-cyan-500/30 border-2 border-cyan-400"
+              >
+                {sending ? (
+                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-900 border-t-transparent"></div>
+                ) : (
+                  <Send className="w-5 h-5" />
+                )}
+              </Button>
+            </div>
           </form>
-        </div>
+        )}
       </div>
     </div>
   );

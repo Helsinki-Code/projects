@@ -25,7 +25,7 @@ export default function Pricing() {
       id: 'small-business',
       name: 'Small Business',
       subtitle: 'Perfect for growing businesses',
-      setupFee: '£199',
+      setupFee: '£100',
       monthlyFee: '£99',
       setupPriceId: 'price_1SK96fG8EcNVoEpv8v3bX2Ir',
       monthlyPriceId: 'price_1SK972G8EcNVoEpvAuOycGqj',
@@ -46,7 +46,7 @@ export default function Pricing() {
       id: 'professional',
       name: 'Professional',
       subtitle: 'Most popular choice',
-      setupFee: '£499',
+      setupFee: '£200',
       monthlyFee: '£299',
       setupPriceId: 'price_1SK98bG8EcNVoEpvvdBXM611',
       monthlyPriceId: 'price_1SK9TBG8EcNVoEpv4Ki7ykcE',
@@ -109,7 +109,7 @@ export default function Pricing() {
 
         {/* Pricing Cards */}
         <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-3 gap-8 md:gap-12 lg:gap-8">
+          <div className="grid lg:grid-cols-3 gap-8">
             {pricingPlans.map((plan, index) => (
               <Card
                 key={plan.id}
@@ -243,9 +243,9 @@ export default function Pricing() {
                 <Button
                   variant="outline"
                   className="w-full"
-                  onClick={() => window.open('tel:+447771970567', '_blank')}
+                  onClick={() => window.open('tel:+447771957567', '_blank')}
                 >
-                  +44 7771 970 567
+                  +44 7771 957 567
                 </Button>
               </Card>
             </div>
@@ -295,6 +295,12 @@ export default function Pricing() {
                 Your chatbots will remain active until the end of your billing period. You can export your data before canceling.
               </p>
             </Card>
+            <Card className="p-6 bg-card/50 backdrop-blur-sm border-border/50">
+              <h4 className="font-bold mb-2">Do you offer refunds?</h4>
+              <p className="text-sm text-muted-foreground">
+                We offer a 14-day money-back guarantee. If you're not satisfied, contact us for a full refund.
+              </p>
+            </Card>
           </div>
         </div>
 
@@ -302,34 +308,24 @@ export default function Pricing() {
         <div className="text-center mt-20">
           <h2 className="text-3xl font-bold mb-4">Ready to Transform Your Customer Support?</h2>
           <p className="text-muted-foreground mb-8">
-            Join businesses worldwide using AmroBot AI for intelligent AI-powered engagement
+            Join businesses worldwide using AmroBot for intelligent AI-powered engagement
           </p>
-
-          {/* CTA Buttons - 3 buttons stacked on all devices */}
-          <div className="flex flex-col gap-4 max-w-sm mx-auto">
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => handlePlanSelect('small-business')}
-              className="text-lg px-8 py-4 hover:bg-primary hover:text-primary-foreground"
-            >
-              TRY SMALL BUSINESS
-            </Button>
+          <div className="flex gap-4 justify-center">
             <Button
               size="lg"
               variant="hero"
               onClick={() => handlePlanSelect('professional')}
-              className="text-lg px-8 py-4"
+              className="text-lg px-8 py-6"
             >
-              TRY PROFESSIONAL
+              Start with Professional
             </Button>
             <Button
               size="lg"
               variant="outline"
-              onClick={() => handlePlanSelect('enterprise')}
-              className="text-lg px-8 py-4 hover:bg-primary hover:text-primary-foreground"
+              onClick={() => handlePlanSelect('small-business')}
+              className="text-lg px-8 py-6 hover:bg-primary hover:text-primary-foreground"
             >
-              TRY ENTERPRISE
+              Try Small Business
             </Button>
           </div>
         </div>
@@ -341,8 +337,8 @@ export default function Pricing() {
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div>
               <div className="flex items-center gap-2 mb-4">
-                <img src={logo} alt="AmroBot AI Logo" className="w-10 h-10" />
-                <h3 className="font-bold text-xl">AmroBot AI</h3>
+                <img src={logo} alt="AmroBot Logo" className="w-10 h-10" />
+                <h3 className="font-bold text-xl">AmroBot</h3>
               </div>
               <p className="text-sm text-muted-foreground">
                 By Agentic AI Ltd<br />
@@ -360,7 +356,7 @@ export default function Pricing() {
               <h3 className="font-bold mb-4">Legal</h3>
               <div className="space-y-2">
                 <a href="/terms" className="block text-sm text-muted-foreground hover:text-primary">Terms</a>
-                <a href="/privacy" className="block text-sm text-muted-foreground hover:text-primary">Privacy</a>
+                <a href="/privacy-policy" className="block text-sm text-muted-foreground hover:text-primary">Privacy</a>
               </div>
             </div>
             <div>

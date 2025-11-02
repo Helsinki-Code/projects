@@ -72,7 +72,7 @@ async function triggerLiveChatHandoff(supabase: any, trigger: HandoffTrigger) {
   try {
     // Generate unique live chat URL
     const sessionId = crypto.randomUUID();
-    const liveUrl = `${Deno.env.get('FRONTEND_URL') || 'https://amrobotai.com'}/live-chat/${sessionId}`;
+    const liveUrl = `${Deno.env.get('FRONTEND_URL') || 'https://test.amrobotai.com'}/live-chat/${sessionId}`;
 
     // Create live chat session
     const { data: session, error: sessionError } = await supabase

@@ -16,6 +16,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { CalendarIntegration } from "@/components/CalendarIntegration";
+import { AgentToolsConfig } from "@/components/AgentToolsConfig";
 
 export default function BotCreate() {
   const { id } = useParams();
@@ -31,13 +39,23 @@ export default function BotCreate() {
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [hasSubscription, setHasSubscription] = useState(false);
   const [checkingSubscription, setCheckingSubscription] = useState(true);
+  const [calendarConfig, setCalendarConfig] = useState<any>(null);
+  const [ownerEmail, setOwnerEmail] = useState("");
 
   useEffect(() => {
     checkSubscription();
+    loadOwnerEmail();
     if (id && id !== "new") {
       fetchBot();
     }
   }, [id]);
+
+  const loadOwnerEmail = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.email) {
+      setOwnerEmail(user.email);
+    }
+  };
 
   const checkSubscription = async () => {
     try {
@@ -75,6 +93,8 @@ export default function BotCreate() {
         setSystemPrompt(data.system_prompt);
         setModel(data.model);
         setWebsiteUrl(data.website_url || "");
+        setCalendarConfig(data.calendar_integration);
+        setOwnerEmail(data.owner_email || "");
       }
     } catch (error: any) {
       toast({
@@ -102,6 +122,8 @@ export default function BotCreate() {
             system_prompt: systemPrompt,
             model,
             website_url: websiteUrl,
+            calendar_integration: calendarConfig,
+            owner_email: ownerEmail,
           })
           .eq("id", id);
 
@@ -118,6 +140,8 @@ export default function BotCreate() {
             system_prompt: systemPrompt,
             model,
             website_url: websiteUrl,
+            calendar_integration: calendarConfig,
+            owner_email: ownerEmail,
           })
           .select()
           .single();
@@ -135,6 +159,10 @@ export default function BotCreate() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCalendarUpdate = (config: any) => {
+    setCalendarConfig(config);
   };
 
   if (checkingSubscription) {
@@ -177,7 +205,7 @@ export default function BotCreate() {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-3xl">
+      <main className="container mx-auto px-4 py-8 max-w-4xl">
         <div className="flex items-center gap-3 mb-8">
           <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center">
             <Bot className="w-7 h-7 text-primary-foreground" />
@@ -187,105 +215,144 @@ export default function BotCreate() {
               {id && id !== "new" ? "Edit Bot" : "Create New Bot"}
             </h1>
             <p className="text-muted-foreground">
-              Configure your AI chatbot settings
+              Configure your AI chatbot with advanced agent features
             </p>
           </div>
         </div>
 
-        <Card className="p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <Label htmlFor="name">Bot Name *</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                placeholder="Customer Support Bot"
-              />
-            </div>
+        <Tabs defaultValue="basic" className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-6">
+            <TabsTrigger value="basic">Basic Settings</TabsTrigger>
+            <TabsTrigger value="agents">AI Agents</TabsTrigger>
+            <TabsTrigger value="calendar">Calendar Booking</TabsTrigger>
+          </TabsList>
 
-            <div>
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="A brief description of what this bot does"
-                rows={3}
-              />
-            </div>
+          <TabsContent value="basic">
+            <Card className="p-8">
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div>
+                  <Label htmlFor="name">Bot Name *</Label>
+                  <Input
+                    id="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    placeholder="Customer Support Bot"
+                  />
+                </div>
 
-            <div>
-              <Label htmlFor="model">AI Model</Label>
-              <Select value={model} onValueChange={setModel}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="google/gemini-2.5-flash">
-                    Gemini 2.5 Flash (Fast & Balanced)
-                  </SelectItem>
-                  <SelectItem value="google/gemini-2.5-pro">
-                    Gemini 2.5 Pro (Most Capable)
-                  </SelectItem>
-                  <SelectItem value="google/gemini-2.5-flash-lite">
-                    Gemini 2.5 Flash Lite (Fastest)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+                <div>
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                    id="description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="A brief description of what this bot does"
+                    rows={3}
+                  />
+                </div>
 
-            <div>
-              <Label htmlFor="websiteUrl">Website URL (Optional)</Label>
-              <Input
-                id="websiteUrl"
-                type="url"
-                value={websiteUrl}
-                onChange={(e) => setWebsiteUrl(e.target.value)}
-                placeholder="https://example.com"
-              />
-              <p className="text-sm text-muted-foreground mt-1">
-                Add your website to automatically scrape and index content
-              </p>
-            </div>
+                <div>
+                  <Label htmlFor="model">AI Model</Label>
+                  <Select value={model} onValueChange={setModel}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="google/gemini-2.5-flash">
+                        Gemini 2.5 Flash (Fast & Balanced)
+                      </SelectItem>
+                      <SelectItem value="google/gemini-2.5-pro">
+                        Gemini 2.5 Pro (Most Capable)
+                      </SelectItem>
+                      <SelectItem value="google/gemini-2.5-flash-lite">
+                        Gemini 2.5 Flash Lite (Fastest)
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <div>
-              <Label htmlFor="systemPrompt">System Prompt *</Label>
-              <Textarea
-                id="systemPrompt"
-                value={systemPrompt}
-                onChange={(e) => setSystemPrompt(e.target.value)}
-                required
-                placeholder="Define how your bot should behave..."
-                rows={6}
-              />
-              <p className="text-sm text-muted-foreground mt-1">
-                This prompt defines your bot's personality and behavior
-              </p>
-            </div>
+                <div>
+                  <Label htmlFor="websiteUrl">Website URL (Optional)</Label>
+                  <Input
+                    id="websiteUrl"
+                    type="url"
+                    value={websiteUrl}
+                    onChange={(e) => setWebsiteUrl(e.target.value)}
+                    placeholder="https://example.com"
+                  />
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Add your website to automatically scrape and index content
+                  </p>
+                </div>
 
-            <div className="flex gap-3">
-              <Button
-                type="submit"
-                variant="hero"
-                size="lg"
-                disabled={loading}
-                className="flex-1"
-              >
-                {loading ? "Saving..." : id && id !== "new" ? "Update Bot" : "Create Bot"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={() => navigate("/dashboard")}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </Card>
+                <div>
+                  <Label htmlFor="ownerEmail">Support Email *</Label>
+                  <Input
+                    id="ownerEmail"
+                    type="email"
+                    value={ownerEmail}
+                    onChange={(e) => setOwnerEmail(e.target.value)}
+                    required
+                    placeholder="support@yourcompany.com"
+                  />
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Tickets and appointment notifications will be sent here
+                  </p>
+                </div>
+
+                <div>
+                  <Label htmlFor="systemPrompt">System Prompt *</Label>
+                  <Textarea
+                    id="systemPrompt"
+                    value={systemPrompt}
+                    onChange={(e) => setSystemPrompt(e.target.value)}
+                    required
+                    placeholder="Define how your bot should behave..."
+                    rows={6}
+                  />
+                  <p className="text-sm text-muted-foreground mt-1">
+                    This prompt defines your bot's personality and behavior
+                  </p>
+                </div>
+
+                <div className="flex gap-3">
+                  <Button
+                    type="submit"
+                    variant="hero"
+                    size="lg"
+                    disabled={loading}
+                    className="flex-1"
+                  >
+                    {loading ? "Saving..." : id && id !== "new" ? "Update Bot" : "Create Bot"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => navigate("/dashboard")}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="agents">
+            <AgentToolsConfig chatbotId={id && id !== "new" ? id : undefined} onUpdate={(tools) => {
+              console.log("Agent tools updated:", tools);
+            }} />
+          </TabsContent>
+
+          <TabsContent value="calendar">
+            <CalendarIntegration
+              chatbotId={id && id !== "new" ? id : undefined}
+              calendarConfig={calendarConfig}
+              onUpdate={handleCalendarUpdate}
+            />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
