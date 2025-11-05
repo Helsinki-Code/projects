@@ -14,6 +14,8 @@ import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancel from "./pages/PaymentCancel";
 import BlogPage from "./pages/BlogPage";
 import BlogPost from "./pages/BlogPost";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsAndConditions from "./pages/TermsAndConditions";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { AdminAuthForm } from "./components/auth/AdminAuthForm";
 import { AdminRoute } from "./components/auth/AdminRoute";
@@ -35,6 +37,8 @@ const App = () => {
             <Route path="/auth" element={<Auth />} />
             <Route path="/blog" element={<BlogPage />} />
             <Route path="/blog/:id" element={<BlogPost />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
             <Route path="/dashboard" element={
               <ProtectedRoute>
                 <Dashboard />

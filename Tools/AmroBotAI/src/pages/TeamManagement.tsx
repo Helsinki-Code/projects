@@ -334,6 +334,44 @@ export default function TeamManagement() {
     }
   };
 
+  const resendInvitation = async (invitation: TeamInvitation) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Resend the onboarding email
+      const { error: emailError } = await supabase.functions.invoke('send-team-onboarding', {
+        body: {
+          teamMemberEmail: invitation.email,
+          teamMemberName: invitation.name,
+          ownerName: user.email?.split('@')[0] || 'Team Owner',
+          ownerEmail: user.email,
+          role: invitation.role,
+          invitationId: invitation.id,
+          invitationToken: (invitation as any).invitation_token
+        }
+      });
+
+      if (emailError) {
+        console.error('Failed to resend email:', emailError);
+        throw emailError;
+      }
+
+      toast({
+        title: "Invitation resent",
+        description: `Invitation email sent again to ${invitation.name}`,
+      });
+
+    } catch (error: any) {
+      console.error('Error resending invitation:', error);
+      toast({
+        variant: "destructive",
+        title: "Failed to resend",
+        description: error.message,
+      });
+    }
+  };
+
   const getRoleIcon = (role: string) => {
     switch (role) {
       case 'admin': return <Shield className="w-4 h-4 text-red-400" />;
@@ -493,6 +531,7 @@ export default function TeamManagement() {
                     <Button
                       size="sm"
                       variant="outline"
+                      onClick={() => resendInvitation(invitation)}
                       className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
                     >
                       Resend Invite

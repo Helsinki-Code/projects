@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -97,9 +98,7 @@ export const ArticleGeneratorWorkflow = ({
   const handleKeywordsSelectedInternal = (keywords: ExtractedKeyword[]) => {
     setActiveSelectedKeywords(keywords);
     onKeywordsSelected(keywords);
-    if (keywords.length > 0) {
-      setWorkflowStep('generate');
-    }
+    // DO NOT auto-advance to generate step - let user select multiple keywords first
   };
 
   const loadKeywords = async (crawlId?: string, forceUseAll?: boolean) => {
@@ -112,22 +111,32 @@ export const ArticleGeneratorWorkflow = ({
       if (shouldUseAll) {
         console.log('🔥 Loading all user keywords from Firebase');
         const data = await firebaseAPIClient.getUserKeywords();
+        console.log('📊 Raw data received:', data);
         setAvailableKeywords(data?.keywords || []);
         console.log('✅ All user keywords loaded:', data?.keywords?.length || 0);
+        if (!data?.keywords || data.keywords.length === 0) {
+          toast.info('No keywords found in your library. Try analyzing a URL first!');
+        }
       } else {
         if (!idToUse) {
           console.log('⚠️ No crawl ID available for crawl-specific keywords');
           setAvailableKeywords([]);
+          toast.error('No crawl ID found. Please analyze a URL first.');
           return;
         }
         console.log('🔥 Loading keywords from Firebase for crawl:', idToUse);
         const data = await firebaseAPIClient.getKeywordsByCrawl(idToUse);
+        console.log('📊 Raw crawl data received:', data);
         setAvailableKeywords(data?.keywords || []);
         console.log('✅ Crawl keywords loaded:', data?.keywords?.length || 0);
+        if (!data?.keywords || data.keywords.length === 0) {
+          toast.warning(`No keywords extracted from this crawl. The website may not have enough content.`);
+        }
       }
     } catch (error) {
-      console.error('Error loading keywords:', error);
-      toast.error('Failed to load keywords');
+      console.error('❌ Error loading keywords:', error);
+      toast.error(`Failed to load keywords: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      setAvailableKeywords([]);
     } finally {
       setLoadingKeywords(false);
     }
@@ -344,65 +353,90 @@ export const ArticleGeneratorWorkflow = ({
               </div>
             ) : availableKeywords.length > 0 ? (
               <div className="space-y-4">
+                {/* Selection Counter */}
+                <div className="flex items-center justify-between p-4 bg-secondary border border-primary/40 rounded-lg shadow-[0_0_25px_rgba(0,255,255,0.15)]">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-primary rounded-full animate-pulse shadow-[0_0_10px_rgba(0,255,255,0.8)]"></div>
+                    <span className="font-semibold text-foreground">
+                      {activeSelectedKeywords.length} of 6 keywords selected
+                    </span>
+                  </div>
+                  {activeSelectedKeywords.length > 0 && (
+                    <Badge className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_15px_rgba(0,255,255,0.5)]">
+                      {activeSelectedKeywords.length} {activeSelectedKeywords.length === 1 ? 'Article' : 'Articles'} Ready
+                    </Badge>
+                  )}
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {availableKeywords.map((keyword) => (
-                    <div
-                      key={keyword.id}
-                      onClick={() => handleKeywordSelect(keyword.id)}
-                      className={`p-4 rounded-lg border cursor-pointer transition-all duration-200 hover:shadow-md ${
-                        activeSelectedKeywords.some(k => k.id === keyword.id)
-                          ? 'border-primary bg-gradient-to-r from-primary/10 to-accent/10 shadow-sm'
-                          : 'border-border hover:border-primary/50 hover:bg-gradient-to-r hover:from-primary/5 hover:to-accent/5'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between mb-1">
-                            <h3 className="font-semibold text-sm truncate">
-                              {keyword.keyword}
-                            </h3>
-                            {useAllKeywords && keyword.type && (
-                              <Badge variant="outline" className="text-xs ml-2">
-                                {keyword.type}
-                              </Badge>
-                            )}
+                  {availableKeywords.map((keyword) => {
+                    const isSelected = activeSelectedKeywords.some(k => k.id === keyword.id);
+                    return (
+                      <div
+                        key={keyword.id}
+                        onClick={() => handleKeywordSelect(keyword.id)}
+                        className={`p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
+                          isSelected
+                            ? 'border-primary bg-primary/10 shadow-[0_0_20px_rgba(0,255,255,0.25)]'
+                            : 'border-border bg-card hover:border-primary/50 hover:bg-primary/5 hover:shadow-[0_0_15px_rgba(0,255,255,0.1)]'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          {/* Checkbox */}
+                          <div className="pt-0.5">
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => handleKeywordSelect(keyword.id)}
+                              className={`${isSelected ? 'border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground' : 'border-border'}`}
+                            />
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            {!useAllKeywords && keyword.frequency && (
-                              <span>Freq: {keyword.frequency}</span>
-                            )}
-                            {keyword.search_volume && (
-                              <span>Vol: {keyword.search_volume.toLocaleString()}</span>
-                            )}
-                            {keyword.difficulty && (
-                              <span>Diff: {keyword.difficulty}</span>
-                            )}
-                            {keyword.cpc && (
-                              <span>CPC: £{keyword.cpc.toFixed(2)}</span>
-                            )}
-                            {keyword.competition && (
-                              <Badge variant="outline" className="text-xs">
-                                {keyword.competition}
-                              </Badge>
-                            )}
-                            {keyword.competition_level && (
-                              <Badge variant="outline" className="text-xs">
-                                {keyword.competition_level}
-                              </Badge>
-                            )}
-                          </div>
-                          {useAllKeywords && keyword.created_at && (
-                            <div className="text-xs text-muted-foreground mt-1">
-                              Added: {new Date(keyword.created_at).toLocaleDateString()}
+
+                          {/* Content */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between mb-1">
+                              <h3 className={`font-semibold text-sm truncate ${isSelected ? 'text-primary' : 'text-foreground'}`}>
+                                {keyword.keyword}
+                              </h3>
+                              {useAllKeywords && keyword.type && (
+                                <Badge variant="outline" className="text-xs ml-2 border-primary/40 text-primary">
+                                  {keyword.type}
+                                </Badge>
+                              )}
                             </div>
-                          )}
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                              {!useAllKeywords && keyword.frequency && (
+                                <span>Freq: {keyword.frequency}</span>
+                              )}
+                              {keyword.search_volume && (
+                                <span>Vol: {keyword.search_volume.toLocaleString()}</span>
+                              )}
+                              {keyword.difficulty && (
+                                <span>Diff: {keyword.difficulty}</span>
+                              )}
+                              {keyword.cpc && (
+                                <span>CPC: £{keyword.cpc.toFixed(2)}</span>
+                              )}
+                              {keyword.competition && (
+                                <Badge variant="outline" className="text-xs">
+                                  {keyword.competition}
+                                </Badge>
+                              )}
+                              {keyword.competition_level && (
+                                <Badge variant="outline" className="text-xs">
+                                  {keyword.competition_level}
+                                </Badge>
+                              )}
+                            </div>
+                            {useAllKeywords && keyword.created_at && (
+                              <div className="text-xs text-muted-foreground mt-1">
+                                Added: {new Date(keyword.created_at).toLocaleDateString()}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        {activeSelectedKeywords.some(k => k.id === keyword.id) && (
-                          <Check className="h-4 w-4 text-primary shrink-0" />
-                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <div className="flex items-center justify-between pt-4 border-t">
@@ -422,9 +456,10 @@ export const ArticleGeneratorWorkflow = ({
                   <Button
                     onClick={handleProceedToGeneration}
                     disabled={activeSelectedKeywords.length === 0}
-                    className="bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 flex items-center gap-2"
+                    className="bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground font-semibold shadow-[0_0_30px_rgba(0,255,255,0.4)] border border-primary flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Generate Articles
+                    <Sparkles className="h-4 w-4 animate-pulse" />
+                    Generate {activeSelectedKeywords.length} {activeSelectedKeywords.length === 1 ? 'Article' : 'Articles'}
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>

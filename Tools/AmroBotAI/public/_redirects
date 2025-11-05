@@ -1,14 +1,14 @@
 # Netlify redirects file for AmroBOT AI
-# Domain: amrobotai.com
+# Domain: test.amrobotai.com
 # Note: This file is for Netlify deployment. For SiteGround/Apache, see .htaccess
 
 # Force HTTPS and remove www
-http://amrobotai.com/*  https://amrobotai.com/:splat  301!
-http://www.amrobotai.com/*  https://amrobotai.com/:splat  301!
-https://www.amrobotai.com/*  https://amrobotai.com/:splat  301!
+http://test.amrobotai.com/*  https://test.amrobotai.com/:splat  301!
+http://www.test.amrobotai.com/*  https://test.amrobotai.com/:splat  301!
+https://www.test.amrobotai.com/*  https://test.amrobotai.com/:splat  301!
 
 # API routes - proxy to Supabase functions (if needed)
-/api/*  https://xlxhrkqfjnckjnquktyv.supabase.co/functions/v1/:splat  200
+/api/*  https://rtwbvyjnyosxerrcrlkh.supabase.co/functions/v1/:splat  200!
 
 # Static assets - allow direct access
 /favicon.ico  /favicon.ico  200
@@ -19,17 +19,26 @@ https://www.amrobotai.com/*  https://amrobotai.com/:splat  301!
 /images/*  /images/:splat  200
 /icons/*  /icons/:splat  200
 
-# Widget embed - allow direct access
+# Widget embed - allow direct access and iframe embedding
 /widget  /widget/index.html  200
 /widget/*  /widget/:splat  200
+
+# Widget loader - allow iframe embedding
+/widget-loader.js  /widget-loader.js  200
 
 # React Router SPA fallback - redirect all other requests to index.html
 /*  /index.html  200
 
-# Security headers for all pages
-/*
-  X-Frame-Options: DENY
+# Widget routes - MUST allow iframe embedding (NO X-Frame-Options, frame-ancestors *)
+/widget/*
   X-XSS-Protection: 1; mode=block
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.stripe.com wss://*.supabase.co; frame-src https://js.stripe.com;
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.stripe.com wss://*.supabase.co; frame-src 'self' https://js.stripe.com https://test.amrobotai.com; frame-ancestors *;
+
+# Security headers for all other pages - NO X-Frame-Options to allow widget embedding!
+/*
+  X-XSS-Protection: 1; mode=block
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.stripe.com wss://*.supabase.co; frame-src 'self' https://js.stripe.com https://test.amrobotai.com; frame-ancestors *;

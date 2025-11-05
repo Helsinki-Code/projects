@@ -1,7 +1,9 @@
 /**
  * AmroBOT AI - Universal Widget Loader
  * Web Component-based chatbot widget that works on ANY platform
- * Version: 1.0.0
+ * Version: 1.0.8
+ * Updated: Fixed mobile portrait positioning + Agent button live chat + All buttons visible
+ * Cache-Bust: 20251104-v8-complete-mobile-fix
  */
 
 (function() {
@@ -10,25 +12,16 @@
   // Prevent multiple initializations
   if (window.AmroBotWidget) return;
 
-  // Environment detection
-  function getApiUrl() {
-    const hostname = window.location.hostname;
+  // Production URLs - FIXED
+  const SUPABASE_URL = 'https://rtwbvyjnyosxerrcrlkh.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ0d2J2eWpueW9zeGVycmNybGtoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA5MDA3NTAsImV4cCI6MjA3NjQ3Njc1MH0.GLtDnjljMxnifg7Zh1llLadmzTV2bz706N3ZCr3-iJs';
+  const WIDGET_APP_URL = 'https://test.amrobotai.com';
 
-    // Localhost / development
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return 'http://localhost:8080';
-    }
-
-    // Test environment
-    if (hostname.includes('test.amrobotai.com')) {
-      return 'https://test.amrobotai.com';
-    }
-
-    // Production environment
-    return 'https://amrobotai.com';
+  if (typeof console !== 'undefined' && console.log) {
+    console.log('[AmroBOT Widget v1.0.8] Supabase URL:', SUPABASE_URL);
+    console.log('[AmroBOT Widget v1.0.8] Widget App URL:', WIDGET_APP_URL);
+    console.log('[AmroBOT Widget v1.0.8] Using Supabase Edge Function for settings (NOT amrobotai.com/api)');
   }
-
-  const WIDGET_API_URL = getApiUrl();
 
   // Define the Web Component
   class AmroBotChatWidget extends HTMLElement {
@@ -71,14 +64,52 @@
 
     async loadSettings() {
       try {
-        const response = await fetch(`${WIDGET_API_URL}/api/chatbot-settings/${this.botId}`);
+        // Call Supabase Edge Function (correct path!)
+        const settingsUrl = `${SUPABASE_URL}/functions/v1/chatbot-settings/${this.botId}`;
+
+        if (typeof console !== 'undefined' && console.log) {
+          console.log('[AmroBOT Widget] Fetching settings from:', settingsUrl);
+        }
+
+        const response = await fetch(settingsUrl, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+          mode: 'cors',
+          credentials: 'omit',
+        });
+
         if (response.ok) {
           this.settings = await response.json();
           this.primaryColor = this.settings.theme_color || this.primaryColor;
           this.position = this.settings.position || this.position;
+
+          if (typeof console !== 'undefined' && console.log) {
+            console.log('[AmroBOT Widget] Settings loaded successfully:', this.settings);
+          }
+        } else {
+          console.warn('[AmroBOT Widget] Settings API returned:', response.status, response.statusText);
+          // Use defaults
+          this.settings = {
+            theme_color: this.primaryColor,
+            position: this.position,
+            bot_name_display: 'AmroBOT AI',
+            show_branding: true
+          };
         }
       } catch (error) {
-        console.warn('AmroBOT: Could not load settings, using defaults', error);
+        console.error('[AmroBOT Widget] Could not load settings, using defaults', error);
+        // Use defaults
+        this.settings = {
+          theme_color: this.primaryColor,
+          position: this.position,
+          bot_name_display: 'AmroBOT AI',
+          show_branding: true
+        };
       }
     }
 
@@ -186,71 +217,12 @@
             pointer-events: all;
           }
 
-          .chat-header {
-            background: linear-gradient(135deg, var(--primary-color) 0%, #6366f1 100%);
-            color: white;
-            padding: 16px 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-radius: 16px 16px 0 0;
-          }
-
-          .chat-header-info {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-          }
-
-          .chat-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-          }
-
-          .chat-header-text h3 {
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 2px;
-          }
-
-          .chat-header-text p {
-            font-size: 12px;
-            opacity: 0.9;
-          }
-
-          .chat-header-actions {
-            display: flex;
-            gap: 8px;
-          }
-
-          .header-btn {
-            background: rgba(255, 255, 255, 0.2);
-            border: none;
-            color: white;
-            width: 32px;
-            height: 32px;
-            border-radius: 8px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: background 0.2s;
-          }
-
-          .header-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-          }
 
           .chat-iframe {
-            flex: 1;
             border: none;
             width: 100%;
+            height: 100%;
+            display: block;
           }
 
           .powered-by {
@@ -268,25 +240,50 @@
             font-weight: 600;
           }
 
-          @media (max-width: 480px) {
-            .chat-window {
-              width: 100vw;
-              height: 100vh;
-              max-height: 100vh;
-              border-radius: 0;
-              bottom: 0;
-              top: 0;
-              right: 0;
-              left: 0;
+          @media (max-width: 768px) {
+            .widget-container {
+              position: fixed !important;
             }
 
-            .chat-header {
-              border-radius: 0;
+            .chat-window {
+              position: fixed !important;
+              width: 100vw !important;
+              height: 100vh !important;
+              max-height: 100vh !important;
+              border-radius: 0 !important;
+              inset: 0 !important;
+              margin: 0 !important;
+              z-index: 999999;
+            }
+
+            .chat-window:not(.open) {
+              transform: translateY(100%) !important;
+              visibility: hidden;
+            }
+
+            .chat-window.open {
+              transform: translateY(0) !important;
+              opacity: 1 !important;
+              visibility: visible !important;
             }
 
             .chat-button {
               width: 56px;
               height: 56px;
+            }
+          }
+
+          @media (max-width: 768px) and (orientation: portrait) {
+            .chat-window {
+              position: fixed !important;
+              inset: 0 !important;
+              width: 100vw !important;
+              height: 100vh !important;
+              max-height: 100vh !important;
+              top: 0 !important;
+              left: 0 !important;
+              right: 0 !important;
+              bottom: 0 !important;
             }
           }
         </style>
@@ -300,38 +297,13 @@
           </button>
 
           <div class="chat-window" id="chat-window">
-            <div class="chat-header">
-              <div class="chat-header-info">
-                <div class="chat-avatar">🤖</div>
-                <div class="chat-header-text">
-                  <h3>${this.settings?.bot_name_display || 'AmroBOT AI'}</h3>
-                  <p>Online • Ready to help</p>
-                </div>
-              </div>
-              <div class="chat-header-actions">
-                <button class="header-btn" id="minimize-btn" aria-label="Minimize">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="white">
-                    <path d="M2 8h12"/>
-                  </svg>
-                </button>
-                <button class="header-btn" id="close-btn" aria-label="Close">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="white">
-                    <path d="M12 4L4 12M4 4l8 8"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
             <iframe
               class="chat-iframe"
-              src="${WIDGET_API_URL}/widget/${this.botId}"
+              src="${WIDGET_APP_URL}/widget/${this.botId}"
               allow="microphone; camera"
               title="Chat Widget"
+              sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
             ></iframe>
-            ${this.settings?.show_branding !== false ? `
-              <div class="powered-by">
-                Powered by <a href="https://amrobotai.com" target="_blank">AmroBOT AI</a>
-              </div>
-            ` : ''}
           </div>
         </div>
       `;
@@ -349,17 +321,16 @@
 
     attachEventListeners() {
       const toggleBtn = this.shadowRoot.getElementById('chat-toggle');
-      const closeBtn = this.shadowRoot.getElementById('close-btn');
-      const minimizeBtn = this.shadowRoot.getElementById('minimize-btn');
 
       toggleBtn?.addEventListener('click', () => this.toggleWidget());
-      closeBtn?.addEventListener('click', () => this.closeWidget());
-      minimizeBtn?.addEventListener('click', () => this.minimizeWidget());
 
       // Listen for messages from iframe
       window.addEventListener('message', (event) => {
         if (event.data.type === 'amrobot-notification') {
           this.showNotification();
+        } else if (event.data.type === 'amrobot-close') {
+          console.log('[AmroBOT Widget] Received close request from iframe');
+          this.close();
         }
       });
     }
@@ -409,7 +380,7 @@
 
   // Global API for programmatic control
   window.AmroBotWidget = {
-    version: '1.0.0',
+    version: '1.0.8',
 
     init: function(config) {
       const widget = document.createElement('amrobot-chat');

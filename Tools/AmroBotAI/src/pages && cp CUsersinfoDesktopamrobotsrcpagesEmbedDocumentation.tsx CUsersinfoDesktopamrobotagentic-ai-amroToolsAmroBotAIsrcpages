@@ -1,0 +1,202 @@
+import { useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Download, ArrowLeft, CheckCircle2, Loader2, FileCode } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import logo from "@/assets/amrobot-logo.png";
+
+export default function DownloadWordPressPlugin() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [botName, setBotName] = useState("");
+
+  const generateAndDownloadPlugin = async () => {
+    setLoading(true);
+
+    try {
+      // Fetch bot details
+      const { data: bot, error: botError } = await supabase
+        .from("chatbots")
+        .select("name, theme_color, position")
+        .eq("id", id)
+        .single();
+
+      if (botError) throw botError;
+
+      setBotName(bot.name);
+
+      // Call the plugin generator function
+      const { data, error } = await supabase.functions.invoke('generate-wordpress-plugin', {
+        body: {
+          botId: id,
+          botName: bot.name,
+          themeColor: bot.theme_color || '#3b82f6',
+          position: bot.position || 'bottom-right'
+        },
+        responseType: 'blob'
+      });
+
+      if (error) throw error;
+
+      // Create download link
+      const blob = new Blob([data], { type: 'application/zip' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `amrobot-ai-${bot.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast({
+        title: "Plugin Downloaded!",
+        description: "Install it on your WordPress site now.",
+      });
+
+    } catch (error: any) {
+      console.error('Download error:', error);
+      toast({
+        variant: "destructive",
+        title: "Download Failed",
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border bg-card">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <img src={logo} alt="AmroBot Logo" className="w-8 h-8" />
+            <Button variant="ghost" onClick={() => navigate("/dashboard")}>
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Dashboard
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-12 max-w-4xl">
+        <div className="text-center mb-12">
+          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mx-auto mb-6">
+            <FileCode className="w-10 h-10 text-white" />
+          </div>
+          <h1 className="text-4xl font-bold mb-4">Download WordPress Plugin</h1>
+          <p className="text-muted-foreground text-lg">
+            Get your custom-configured WordPress plugin ready to install
+          </p>
+        </div>
+
+        <Card className="p-8 bg-gradient-to-br from-card to-primary/5 border-2 border-primary/20">
+          <div className="space-y-6">
+            <div className="flex items-start gap-4 p-4 bg-blue-500/10 border-l-4 border-blue-500 rounded">
+              <CheckCircle2 className="w-6 h-6 text-blue-500 flex-shrink-0 mt-1" />
+              <div>
+                <h3 className="font-bold text-lg mb-2">Pre-Configured for Your Bot</h3>
+                <p className="text-sm text-muted-foreground">
+                  This plugin is automatically configured with your bot ID, colors, and settings.
+                  Just upload and activate - no manual setup needed!
+                </p>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="p-4 bg-background/50 rounded-lg border border-border">
+                <h4 className="font-semibold mb-2">What's Included:</h4>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                    Your Bot ID pre-configured
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                    Custom colors applied
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                    Widget position set
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                    Auto-enabled on install
+                  </li>
+                </ul>
+              </div>
+
+              <div className="p-4 bg-background/50 rounded-lg border border-border">
+                <h4 className="font-semibold mb-2">Installation:</h4>
+                <ol className="space-y-2 text-sm list-decimal list-inside">
+                  <li>Download the ZIP file</li>
+                  <li>Go to WordPress → Plugins → Add New</li>
+                  <li>Click "Upload Plugin"</li>
+                  <li>Choose the ZIP file</li>
+                  <li>Click "Install Now" & "Activate"</li>
+                  <li>Done! Your bot is live!</li>
+                </ol>
+              </div>
+            </div>
+
+            <div className="text-center pt-6">
+              <Button
+                size="lg"
+                onClick={generateAndDownloadPlugin}
+                disabled={loading}
+                className="text-lg px-8 py-6 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Generating Plugin...
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-5 h-5 mr-2" />
+                    Download WordPress Plugin
+                  </>
+                )}
+              </Button>
+              <p className="text-xs text-muted-foreground mt-4">
+                Plugin will be downloaded as a ZIP file ready to install
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <div className="mt-8 p-6 bg-card rounded-lg border border-border">
+          <h3 className="font-bold mb-4 flex items-center gap-2">
+            <span className="text-2xl">📚</span>
+            Need Help?
+          </h3>
+          <div className="grid md:grid-cols-3 gap-4 text-sm">
+            <div>
+              <h4 className="font-semibold mb-2">Installation Guide</h4>
+              <p className="text-muted-foreground">
+                Detailed step-by-step instructions included in the plugin
+              </p>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-2">Video Tutorial</h4>
+              <p className="text-muted-foreground">
+                Watch our 2-minute installation walkthrough
+              </p>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-2">Support</h4>
+              <p className="text-muted-foreground">
+                Email support@amrobotai.com for help
+              </p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

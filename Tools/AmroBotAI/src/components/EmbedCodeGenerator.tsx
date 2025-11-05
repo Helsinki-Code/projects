@@ -27,9 +27,11 @@ import {
   Package,
   Sparkles,
   Download,
-  ExternalLink
+  ExternalLink,
+  Loader2
 } from "lucide-react";
 import { getWidgetScriptUrl, API_URLS } from "@/config/environment";
+import { supabase } from "@/integrations/supabase/client";
 
 interface EmbedCodeGeneratorProps {
   botId: string;
@@ -44,6 +46,7 @@ interface EmbedCodeGeneratorProps {
 export function EmbedCodeGenerator({ botId, botName, settings }: EmbedCodeGeneratorProps) {
   const { toast } = useToast();
   const [copiedTab, setCopiedTab] = useState<string | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [position, setPosition] = useState(settings?.position || 'bottom-right');
   const [autoOpen, setAutoOpen] = useState(false);
   const [delay, setDelay] = useState('0');
@@ -68,6 +71,88 @@ export function EmbedCodeGenerator({ botId, botName, settings }: EmbedCodeGenera
         title: "Failed to copy",
         description: "Please copy manually",
       });
+    }
+  };
+
+  const downloadWordPressPlugin = async () => {
+    setIsDownloading(true);
+
+    try {
+      console.log('🔄 Generating WordPress plugin...');
+
+      // Get Supabase session
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      // Get Supabase URL and key from environment
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      if (!supabaseUrl || !supabaseKey) {
+        throw new Error('Supabase configuration missing');
+      }
+
+      // Fetch bot settings if needed
+      const botPrimaryColor = primaryColor;
+      const botPosition = position;
+
+      // Call the plugin generator function using fetch for proper binary handling
+      const response = await fetch(
+        `${supabaseUrl}/functions/v1/generate-wordpress-plugin`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session?.access_token || supabaseKey}`,
+            'apikey': supabaseKey,
+          },
+          body: JSON.stringify({
+            botId: botId,
+            botName: botName,
+            themeColor: botPrimaryColor,
+            position: botPosition
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('❌ Plugin generation error:', errorText);
+        throw new Error(`Failed to generate plugin: ${response.statusText}`);
+      }
+
+      console.log('✅ Plugin generated successfully');
+
+      // Get the ZIP file as a blob
+      const blob = await response.blob();
+
+      if (blob.size === 0) {
+        throw new Error('Empty plugin file received');
+      }
+
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `amrobot-ai-${botName.toLowerCase().replace(/[^a-z0-9]/g, '-')}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast({
+        title: "Plugin Downloaded!",
+        description: "WordPress plugin is ready to install on your site.",
+      });
+
+    } catch (error: any) {
+      console.error('❌ Download error:', error);
+      toast({
+        title: "Download Failed",
+        description: error.message || "Failed to download WordPress plugin. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -382,9 +467,23 @@ $w.onReady(function () {
                       </Button>
                     )}
                     {key === 'wordpress' && (
-                      <Button variant="outline" size="sm">
-                        <Download className="w-4 h-4 mr-2" />
-                        Download Plugin
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={downloadWordPressPlugin}
+                        disabled={isDownloading}
+                      >
+                        {isDownloading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Generating...
+                          </>
+                        ) : (
+                          <>
+                            <Download className="w-4 h-4 mr-2" />
+                            Download Plugin
+                          </>
+                        )}
                       </Button>
                     )}
                     <Button

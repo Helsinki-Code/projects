@@ -10,7 +10,7 @@ export default function CalendarOAuthCallback() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('Connecting your Google Calendar...');
+  const [message, setMessage] = useState('Connecting your Calendly account...');
 
   useEffect(() => {
     handleOAuthCallback();
@@ -19,42 +19,54 @@ export default function CalendarOAuthCallback() {
   const handleOAuthCallback = async () => {
     try {
       const code = searchParams.get('code');
-      const chatbotId = searchParams.get('state');
+      const state = searchParams.get('state');
       const error = searchParams.get('error');
 
       if (error) {
         throw new Error(`OAuth error: ${error}`);
       }
 
-      if (!code || !chatbotId) {
-        throw new Error('Missing authorization code or chatbot ID');
+      if (!code || !state) {
+        throw new Error('Missing authorization code or state parameter');
       }
 
-      // Call the calendar-oauth edge function to exchange code for tokens
-      const { data, error: functionError } = await supabase.functions.invoke('calendar-oauth', {
-        body: { code, chatbotId },
+      // Extract chatbotId from state (format: "chatbotId|calendly")
+      const chatbotId = state.split('|')[0];
+
+      console.log('📅 Exchanging Calendly code for tokens...', { chatbotId });
+
+      // Call the calendly-oauth edge function to exchange code for tokens
+      const { data, error: functionError } = await supabase.functions.invoke('calendly-oauth', {
+        body: {
+          action: 'exchange_code',
+          code,
+          chatbotId
+        },
       });
 
       if (functionError) {
+        console.error('Function error:', functionError);
         throw functionError;
       }
 
       if (!data?.success) {
-        throw new Error(data?.error || 'Failed to connect calendar');
+        throw new Error(data?.error || 'Failed to connect Calendly');
       }
 
-      setStatus('success');
-      setMessage('Google Calendar connected successfully!');
+      console.log('✅ Calendly connected!', data);
 
-      // Redirect back to bot configuration after 2 seconds
+      setStatus('success');
+      setMessage('Calendly connected successfully! You can now accept appointment bookings.');
+
+      // Redirect back to appointments page after 2 seconds
       setTimeout(() => {
-        navigate(`/bot/${chatbotId}`);
+        navigate(`/bot/${chatbotId}/appointments`);
       }, 2000);
 
     } catch (error: any) {
       console.error('OAuth callback error:', error);
       setStatus('error');
-      setMessage(error.message || 'Failed to connect Google Calendar');
+      setMessage(error.message || 'Failed to connect Calendly');
     }
   };
 
@@ -67,27 +79,27 @@ export default function CalendarOAuthCallback() {
 
         {status === 'loading' && (
           <>
-            <Loader2 className="w-16 h-16 mx-auto mb-4 text-primary animate-spin" />
-            <h2 className="text-2xl font-bold mb-2">Connecting...</h2>
-            <p className="text-muted-foreground">{message}</p>
+            <Loader2 className="w-16 h-16 mx-auto mb-4 text-purple-500 animate-spin" />
+            <h2 className="text-2xl font-bold mb-2 text-gray-900 dark:text-white">Connecting Calendly...</h2>
+            <p className="text-gray-600 dark:text-gray-400">{message}</p>
           </>
         )}
 
         {status === 'success' && (
           <>
             <CheckCircle2 className="w-16 h-16 mx-auto mb-4 text-green-500" />
-            <h2 className="text-2xl font-bold mb-2 text-green-600">Success!</h2>
-            <p className="text-muted-foreground mb-4">{message}</p>
-            <p className="text-sm text-muted-foreground">Redirecting you back...</p>
+            <h2 className="text-2xl font-bold mb-2 text-green-600 dark:text-green-400">Success!</h2>
+            <p className="text-gray-700 dark:text-gray-300 mb-4">{message}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">Redirecting you back...</p>
           </>
         )}
 
         {status === 'error' && (
           <>
-            <XCircle className="w-16 h-16 mx-auto mb-4 text-destructive" />
-            <h2 className="text-2xl font-bold mb-2 text-destructive">Connection Failed</h2>
-            <p className="text-muted-foreground mb-6">{message}</p>
-            <Button onClick={() => navigate('/dashboard')}>
+            <XCircle className="w-16 h-16 mx-auto mb-4 text-red-500" />
+            <h2 className="text-2xl font-bold mb-2 text-red-600 dark:text-red-400">Connection Failed</h2>
+            <p className="text-gray-700 dark:text-gray-300 mb-6">{message}</p>
+            <Button onClick={() => navigate('/dashboard')} className="text-white">
               Return to Dashboard
             </Button>
           </>

@@ -1,0 +1,7 @@
+/widget/*
+  Content-Security-Policy: frame-ancestors *; frame-src * data: blob:; child-src * data: blob:
+  Access-Control-Allow-Origin: *
+
+/*
+  Content-Security-Policy: frame-ancestors *; frame-src https://js.stripe.com https://test.amrobotai.com https://amrobotai.com * data: blob:; child-src * data: blob:
+  Access-Control-Allow-Origin: *

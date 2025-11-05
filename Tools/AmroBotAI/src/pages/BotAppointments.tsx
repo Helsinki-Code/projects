@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Calendar, Clock, Mail, Phone, User, Video, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, Mail, Phone, User, Video, CheckCircle2, XCircle, AlertCircle, Loader2 } from "lucide-react";
 import logo from "@/assets/amrobot-logo.png";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -31,6 +31,10 @@ export default function BotAppointments() {
   const [appointments, setAppointments] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState("all");
   const [botName, setBotName] = useState("");
+  const [calendarSettings, setCalendarSettings] = useState<any>(null);
+  const [connectingCalendly, setConnectingCalendly] = useState(false);
+  const [calendlyUrl, setCalendlyUrl] = useState("");
+  const [showUrlInput, setShowUrlInput] = useState(false);
 
   useEffect(() => {
     fetchAppointments();
@@ -39,14 +43,17 @@ export default function BotAppointments() {
   const fetchAppointments = async () => {
     setLoading(true);
     try {
-      // Get bot info
+      // Get bot info AND calendar settings
       const { data: bot } = await supabase
         .from("chatbots")
-        .select("name")
+        .select("name, calendar_settings")
         .eq("id", id)
         .single();
 
-      if (bot) setBotName(bot.name);
+      if (bot) {
+        setBotName(bot.name);
+        setCalendarSettings(bot.calendar_settings);
+      }
 
       // Build query
       let query = supabase
@@ -122,6 +129,57 @@ export default function BotAppointments() {
     };
   };
 
+  const connectCalendly = async () => {
+    try {
+      setConnectingCalendly(true);
+
+      const { data, error } = await supabase.functions.invoke('calendly-oauth', {
+        body: { action: 'get_auth_url' }
+      });
+
+      if (error) throw error;
+      if (!data?.success || !data?.authUrl) throw new Error('Failed to get authorization URL');
+
+      // Encode chatbotId and provider in state parameter
+      const state = `${id}|calendly`;
+      const authUrl = `${data.authUrl}&state=${encodeURIComponent(state)}`;
+      window.location.href = authUrl;
+
+    } catch (error: any) {
+      console.error('Connect error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Connection Failed',
+        description: error.message,
+      });
+      setConnectingCalendly(false);
+    }
+  };
+
+  const disconnectCalendly = async () => {
+    if (!window.confirm('Disconnect Calendly?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('chatbots')
+        .update({ calendar_settings: null })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      toast({ title: 'Calendly Disconnected' });
+      setCalendarSettings(null);
+      fetchAppointments();
+
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error.message,
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
@@ -160,6 +218,78 @@ export default function BotAppointments() {
             </SelectContent>
           </Select>
         </div>
+
+        {/* Calendly Integration Card */}
+        <Card className="mb-6 bg-gradient-to-r from-purple-500/10 to-pink-500/10 border-purple-500/20">
+          <div className="p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center">
+                  <Calendar className="w-6 h-6 text-purple-500" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">Calendly Integration</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {calendarSettings?.provider === 'calendly'
+                      ? `Connected • ${calendarSettings.scheduling_url}`
+                      : 'Enable appointment booking through Calendly'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {calendarSettings?.provider === 'calendly' ? (
+                  <>
+                    <Badge variant="default" className="bg-green-500/20 text-green-600 border-green-500/30">
+                      <CheckCircle2 className="w-3 h-3 mr-1" />
+                      Connected
+                    </Badge>
+                    <Button
+                      variant="outline"
+                      onClick={() => window.open(calendarSettings.scheduling_url, '_blank')}
+                      className="border-purple-500/30"
+                    >
+                      View Schedule
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      onClick={disconnectCalendly}
+                      size="sm"
+                    >
+                      Disconnect
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    onClick={connectCalendly}
+                    disabled={connectingCalendly}
+                    className="bg-purple-500 hover:bg-purple-600"
+                  >
+                    {connectingCalendly ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Connecting...
+                      </>
+                    ) : (
+                      <>
+                        <Calendar className="w-4 h-4 mr-2" />
+                        Connect Calendly
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {calendarSettings?.provider === 'calendly' && (
+              <div className="mt-4 pt-4 border-t border-purple-500/20">
+                <p className="text-xs text-muted-foreground">
+                  ✨ Appointment booking is enabled. Customers can schedule meetings through your chatbot!
+                </p>
+              </div>
+            )}
+          </div>
+        </Card>
 
         <Card className="p-6">
           <div className="rounded-lg border overflow-hidden">

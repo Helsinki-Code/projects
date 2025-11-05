@@ -99,7 +99,43 @@ async function triggerLiveChatHandoff(supabase: any, trigger: HandoffTrigger) {
 
     console.log(`✅ Created live chat session: ${sessionId}`);
 
-    // Get notification settings and Twilio credentials
+    // ALWAYS get owner email from chatbot to send notification
+    const { data: chatbot, error: chatbotError } = await supabase
+      .from('chatbots')
+      .select('user_id, owner_email')
+      .eq('id', trigger.chatbotId)
+      .single();
+
+    if (chatbotError || !chatbot) {
+      console.error('Failed to get chatbot info:', chatbotError);
+      throw new Error('Chatbot not found');
+    }
+
+    // Get owner email from auth.users if not in chatbot table
+    let ownerEmail = chatbot.owner_email;
+
+    if (!ownerEmail && chatbot.user_id) {
+      const { data: userData } = await supabase.auth.admin.getUserById(chatbot.user_id);
+      ownerEmail = userData?.user?.email;
+    }
+
+    if (!ownerEmail) {
+      console.error('❌ Could not find owner email!');
+      // Still return success but log the error
+    } else {
+      console.log(`📧 Found owner email: ${ownerEmail}`);
+
+      // Send email notification directly
+      try {
+        await sendEmailNotification(ownerEmail, session, trigger, trigger.isVIP ? '🔴 VIP CUSTOMER' : '🟡 CUSTOMER NEEDS HELP');
+        console.log('✅ Email notification sent successfully!');
+      } catch (emailError) {
+        console.error('❌ Failed to send email:', emailError);
+        // Don't fail the whole request if email fails
+      }
+    }
+
+    // Get notification settings for SMS/WhatsApp/Voice (optional)
     const { data: settings } = await supabase
       .from('notification_settings')
       .select('*')
@@ -112,20 +148,14 @@ async function triggerLiveChatHandoff(supabase: any, trigger: HandoffTrigger) {
       .eq('chatbot_id', trigger.chatbotId)
       .single();
 
-    if (!settings || !credentials) {
-      console.warn('No notification settings or Twilio credentials found');
-      return new Response(
-        JSON.stringify({
-          success: false,
-          message: 'Notification system not configured',
-          sessionId
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    // Send additional notifications if configured
+    if (settings && credentials) {
+      try {
+        await sendNotifications(supabase, session, settings, credentials, trigger);
+      } catch (notifError) {
+        console.warn('Additional notifications failed:', notifError);
+      }
     }
-
-    // Send notifications in order of priority
-    await sendNotifications(supabase, session, settings, credentials, trigger);
 
     return new Response(
       JSON.stringify({
@@ -357,7 +387,7 @@ async function sendSMSNotification(
   return result.sid;
 }
 
-// Email notification
+// Email notification using Resend API
 async function sendEmailNotification(
   recipient: string,
   session: any,
@@ -366,25 +396,123 @@ async function sendEmailNotification(
 ) {
   console.log(`📧 Sending email to: ${recipient}`);
 
-  // This would integrate with your email service
-  // For now, just log the email content
-  const emailContent = {
-    to: recipient,
-    subject: `${urgencyPrefix} - Live Chat Needed`,
-    html: `
-      <h2>${urgencyPrefix}</h2>
-      <p><strong>Customer:</strong> ${trigger.customerName || 'Unknown'}</p>
-      <p><strong>Email:</strong> ${trigger.customerEmail || 'Not provided'}</p>
-      <p><strong>Issue:</strong> ${trigger.escalationReason}</p>
-      <p><strong>AI Summary:</strong> ${trigger.aiSummary}</p>
-      <p><a href="${session.live_chat_url}" style="background:#007bff;color:white;padding:10px 20px;text-decoration:none;border-radius:5px;">Join Live Chat</a></p>
-      <hr>
-      <p><em>AmroBot AI Live Chat System</em></p>
-    `
-  };
+  const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
-  console.log('📧 Email prepared:', emailContent);
-  // Implementation would send actual email here
+  if (!RESEND_API_KEY) {
+    console.warn('⚠️ RESEND_API_KEY not configured - email will not be sent');
+    console.log('📧 Email would have been sent to:', recipient);
+    console.log('📧 Live Chat URL:', session.live_chat_url);
+    return;
+  }
+
+  const emailHtml = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Customer Needs Human Assistance</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
+      <div style="max-width: 600px; margin: 0 auto; background-color: white;">
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center;">
+          <h1 style="color: white; margin: 0; font-size: 24px; font-weight: bold;">${urgencyPrefix}</h1>
+          <p style="color: #f0f0f0; margin: 15px 0 0 0; font-size: 16px;">AmroBot AI • Live Chat Alert</p>
+        </div>
+
+        <!-- Main Content -->
+        <div style="padding: 30px;">
+          <p style="color: #666; font-size: 16px; line-height: 1.6; margin-bottom: 25px;">
+            A customer needs your immediate attention!
+          </p>
+
+          <!-- Customer Details -->
+          <div style="background: #f8f9fa; border-left: 4px solid #667eea; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0;">
+            <h3 style="color: #333; margin-top: 0; font-size: 18px;">Customer Request:</h3>
+            <p style="color: #666; font-style: italic; font-size: 16px; margin: 10px 0;">
+              "${trigger.escalationReason}"
+            </p>
+            ${trigger.customerName ? `<p style="color: #888; font-size: 14px; margin: 15px 0 0 0;"><strong>Customer Name:</strong> ${trigger.customerName}</p>` : ''}
+            ${trigger.customerEmail ? `<p style="color: #888; font-size: 14px; margin: 5px 0 0 0;"><strong>Customer Email:</strong> ${trigger.customerEmail}</p>` : ''}
+            <p style="color: #888; font-size: 14px; margin: 10px 0 0 0;"><strong>AI Summary:</strong><br>${trigger.aiSummary}</p>
+          </div>
+
+          <!-- Action Button -->
+          <div style="background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%); padding: 30px; border-radius: 12px; margin: 25px 0; text-align: center;">
+            <h3 style="color: #1976d2; margin-top: 0; font-size: 20px; margin-bottom: 20px;">🚀 Connect with Your Customer</h3>
+            <div style="margin: 20px 0;">
+              <a href="${session.live_chat_url}"
+                 style="display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        color: white; padding: 18px 40px; text-decoration: none; border-radius: 12px;
+                        font-weight: bold; font-size: 18px; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);">
+                💬 Join Live Chat Now
+              </a>
+            </div>
+            <p style="color: #666; font-size: 14px; margin-top: 25px;">
+              <strong>💡 One-Click Connection:</strong> Instantly join the conversation!<br>
+              <small style="color: #999;">You can also invite team members to join this chat.</small>
+            </p>
+          </div>
+
+          <!-- Urgency Notice -->
+          <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 8px; padding: 15px; margin: 25px 0;">
+            <p style="color: #856404; margin: 0; font-size: 14px; text-align: center;">
+              ⏰ <strong>Time Sensitive:</strong> Customer is waiting for your response
+            </p>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="background: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #eee;">
+          <p style="color: #999; font-size: 14px; margin: 0;">
+            <strong style="color: #667eea;">AmroBot AI</strong> • Live Chat System
+          </p>
+          <p style="color: #ccc; font-size: 12px; margin: 10px 0 0 0;">
+            Session ID: ${session.id}
+          </p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  try {
+    console.log('📧 Sending email via Resend API...');
+
+    const emailResponse = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: 'AmroBot AI <alerts@agentic-ai.ltd>',
+        to: [recipient],
+        subject: `${urgencyPrefix} - Customer Waiting for Live Chat`,
+        html: emailHtml,
+        tags: [
+          { name: 'type', value: 'live-chat-alert' },
+          { name: 'chatbot', value: trigger.chatbotId },
+          { name: 'urgent', value: trigger.isVIP ? 'vip' : 'standard' }
+        ]
+      })
+    });
+
+    if (!emailResponse.ok) {
+      const errorText = await emailResponse.text();
+      console.error('❌ Resend API error:', errorText);
+      throw new Error(`Failed to send email: ${errorText}`);
+    }
+
+    const emailResult = await emailResponse.json();
+    console.log('✅ Email sent successfully via Resend:', emailResult.id);
+    return emailResult;
+
+  } catch (error) {
+    console.error('❌ Failed to send email:', error);
+    throw error;
+  }
 }
 
 // Voice notification (emergency calls for VIP)

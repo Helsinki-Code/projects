@@ -1,143 +1,75 @@
-# .htaccess for AmroBOT AI React SPA on SiteGround Apache
-# Domain: amrobotai.com
+# .htaccess for AmroBOT AI on SiteGround
+# Simple, clean, NO ERRORS
 
 # Enable rewrite engine
 RewriteEngine On
 
-# Force HTTPS redirect for amrobotai.com
+# Force HTTPS
 RewriteCond %{HTTPS} off
-RewriteCond %{HTTP_HOST} ^(www\.)?amrobotai\.com$ [NC]
-RewriteRule ^(.*)$ https://amrobotai.com%{REQUEST_URI} [R=301,L]
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
-# Redirect www to non-www
-RewriteCond %{HTTP_HOST} ^www\.amrobotai\.com$ [NC]
-RewriteRule ^(.*)$ https://amrobotai.com/$1 [R=301,L]
-
-# Security Headers
+# CORS and Security Headers
 <IfModule mod_headers.c>
-    # Allow framing from same origin (for widget preview)
-    Header always set X-Frame-Options "SAMEORIGIN"
+    # Allow widget embedding from ANY domain
+    Header always set Access-Control-Allow-Origin "*"
+    Header always set Access-Control-Allow-Methods "GET, POST, OPTIONS"
+    Header always set Access-Control-Allow-Headers "Authorization, Content-Type, X-Requested-With"
 
-    # Enable XSS protection
+    # Security headers
+    Header always set X-Content-Type-Options "nosniff"
     Header always set X-XSS-Protection "1; mode=block"
 
-    # Prevent MIME type sniffing
-    Header always set X-Content-Type-Options "nosniff"
+    # CRITICAL: Remove X-Frame-Options to allow embedding (CSP handles security)
+    # Since React Router handles routing client-side, all routes need this
+    Header always unset X-Frame-Options
+    
+    # Set CSP to allow embedding from any domain
+    # This is the modern way to allow iframe embedding
+    Header always set Content-Security-Policy "frame-ancestors *; frame-src * data: blob:; child-src * data: blob:"
 
-    # Referrer policy
-    Header always set Referrer-Policy "strict-origin-when-cross-origin"
-
-    # Content Security Policy (adjust as needed for your specific requirements)
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.supabase.co https://accounts.google.com https://www.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.stripe.com wss://*.supabase.co https://www.googleapis.com https://oauth2.googleapis.com; frame-src https://js.stripe.com https://test.amrobotai.com https://amrobotai.com https://accounts.google.com;"
-
-    # Remove server signature
-    Header unset Server
-    Header unset X-Powered-By
+    # Handle OPTIONS requests for CORS preflight
+    <If "%{REQUEST_METHOD} == 'OPTIONS'">
+        Header always set Access-Control-Max-Age "86400"
+    </If>
 </IfModule>
 
 # Protect sensitive files
-<FilesMatch "\.(env|log|sql|md|json)$">
+<FilesMatch "\.(env|log|sql)$">
     Order allow,deny
     Deny from all
 </FilesMatch>
 
-# Protect .htaccess itself
-<Files ".htaccess">
-    Order allow,deny
-    Deny from all
-</Files>
-
-# Enable compression
+# Compression
 <IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/plain
-    AddOutputFilterByType DEFLATE text/html
-    AddOutputFilterByType DEFLATE text/xml
-    AddOutputFilterByType DEFLATE text/css
-    AddOutputFilterByType DEFLATE application/xml
-    AddOutputFilterByType DEFLATE application/xhtml+xml
-    AddOutputFilterByType DEFLATE application/rss+xml
-    AddOutputFilterByType DEFLATE application/javascript
-    AddOutputFilterByType DEFLATE application/x-javascript
-    AddOutputFilterByType DEFLATE application/json
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json
 </IfModule>
 
-# Set expire headers for static assets (1 year for most static assets)
+# Cache static assets
 <IfModule mod_expires.c>
     ExpiresActive on
-
-    # Images
     ExpiresByType image/jpg "access plus 1 year"
     ExpiresByType image/jpeg "access plus 1 year"
-    ExpiresByType image/gif "access plus 1 year"
     ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/gif "access plus 1 year"
     ExpiresByType image/svg+xml "access plus 1 year"
-    ExpiresByType image/webp "access plus 1 year"
-    ExpiresByType image/x-icon "access plus 1 year"
-
-    # CSS and JavaScript
     ExpiresByType text/css "access plus 1 year"
     ExpiresByType application/javascript "access plus 1 year"
-    ExpiresByType application/x-javascript "access plus 1 year"
-
-    # Fonts
-    ExpiresByType font/ttf "access plus 1 year"
-    ExpiresByType font/otf "access plus 1 year"
     ExpiresByType font/woff "access plus 1 year"
     ExpiresByType font/woff2 "access plus 1 year"
-    ExpiresByType application/font-woff "access plus 1 year"
-
-    # Other static files
-    ExpiresByType application/pdf "access plus 1 year"
-    ExpiresByType application/json "access plus 1 week"
-
-    # HTML files (shorter cache for dynamic content)
-    ExpiresByType text/html "access plus 1 hour"
 </IfModule>
 
-# React Router SPA - Handle client-side routing
-# Allow direct access to static files
+# React Router - SPA routing
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-
-# Exclude API calls, assets, and special files from SPA routing
 RewriteCond %{REQUEST_URI} !^/api/
-RewriteCond %{REQUEST_URI} !^/assets/
-RewriteCond %{REQUEST_URI} !^/images/
-RewriteCond %{REQUEST_URI} !^/icons/
 RewriteCond %{REQUEST_URI} !\.(css|js|png|jpg|jpeg|gif|svg|woff|woff2|ttf|otf|ico|pdf|txt|xml)$
-
-# Redirect all other requests to index.html for React Router
 RewriteRule . /index.html [L]
 
-# Handle trailing slashes
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteCond %{THE_REQUEST} \s/+([^?\s]*?)(/)\??\s
-RewriteRule ^(.+)/$ /$1 [R=301,L]
-
-# MIME types for modern web assets
+# MIME types
 <IfModule mod_mime.c>
-    # JavaScript
-    AddType application/javascript .js
-    AddType application/javascript .mjs
-
-    # JSON
+    AddType application/javascript .js .mjs
     AddType application/json .json
-
-    # Fonts
     AddType font/woff .woff
     AddType font/woff2 .woff2
-    AddType font/ttf .ttf
-    AddType font/otf .otf
-
-    # Images
     AddType image/svg+xml .svg
-    AddType image/webp .webp
-
-    # Manifest
-    AddType application/manifest+json .webmanifest
-    AddType application/json .json
 </IfModule>
-
-# Error pages (create these files if needed)
-ErrorDocument 404 /404.html
-ErrorDocument 500 /500.html

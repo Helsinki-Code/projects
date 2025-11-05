@@ -81,20 +81,20 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
 
   if (submitted) {
     return (
-      <div className="flex flex-col items-center justify-center h-full p-8 text-center">
-        <div className="bg-green-50 dark:bg-green-950/20 rounded-full w-20 h-20 flex items-center justify-center mb-6">
-          <CheckCircle2 className="w-12 h-12 text-green-600 dark:text-green-400" />
+      <div className="flex flex-col items-center justify-center h-full p-8 text-center bg-white dark:bg-gray-900">
+        <div className="bg-green-100 dark:bg-green-900 rounded-full w-20 h-20 flex items-center justify-center mb-6">
+          <CheckCircle2 className="w-12 h-12 text-green-600 dark:text-green-300" />
         </div>
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
           Ticket Submitted Successfully!
         </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">
-          Your ticket number is: <span className="font-mono font-bold text-lg">{ticketNumber}</span>
+        <p className="text-gray-800 dark:text-gray-200 mb-4 font-medium">
+          Your ticket number is: <span className="font-mono font-bold text-lg text-orange-600 dark:text-orange-400">{ticketNumber}</span>
         </p>
-        <p className="text-sm text-gray-500 dark:text-gray-500 mb-6">
+        <p className="text-sm text-gray-700 dark:text-gray-300 mb-6">
           We've received your support request and will get back to you shortly via email.
         </p>
-        <Button onClick={onBack} variant="outline">
+        <Button onClick={onBack} variant="outline" className="text-gray-900 dark:text-white border-gray-300 dark:border-gray-600">
           Back to Chat
         </Button>
       </div>
@@ -115,12 +115,12 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
       </div>
 
       {/* Form */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-6 bg-white dark:bg-gray-900">
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Name */}
           <div>
-            <Label htmlFor="name" className="text-sm font-semibold">
-              Full Name <span className="text-red-500">*</span>
+            <Label htmlFor="name" className="text-sm font-semibold text-gray-900 dark:text-white">
+              Full Name <span className="text-red-600 dark:text-red-400">*</span>
             </Label>
             <Input
               id="name"
@@ -129,14 +129,14 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="John Doe"
               required
-              className="mt-1"
+              className="mt-1 bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
             />
           </div>
 
           {/* Email */}
           <div>
-            <Label htmlFor="email" className="text-sm font-semibold">
-              Email Address <span className="text-red-500">*</span>
+            <Label htmlFor="email" className="text-sm font-semibold text-gray-900 dark:text-white">
+              Email Address <span className="text-red-600 dark:text-red-400">*</span>
             </Label>
             <Input
               id="email"
@@ -145,14 +145,14 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               placeholder="john@example.com"
               required
-              className="mt-1"
+              className="mt-1 bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
             />
           </div>
 
           {/* Phone */}
           <div>
-            <Label htmlFor="phone" className="text-sm font-semibold">
-              Phone Number (Optional)
+            <Label htmlFor="phone" className="text-sm font-semibold text-gray-900 dark:text-white">
+              Phone Number <span className="text-gray-500 dark:text-gray-400">(Optional)</span>
             </Label>
             <Input
               id="phone"
@@ -160,20 +160,20 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               placeholder="+1 (555) 123-4567"
-              className="mt-1"
+              className="mt-1 bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
             />
           </div>
 
           {/* Category */}
           <div>
-            <Label htmlFor="category" className="text-sm font-semibold">
+            <Label htmlFor="category" className="text-sm font-semibold text-gray-900 dark:text-white">
               Category
             </Label>
             <Select value={formData.category} onValueChange={(val) => setFormData({ ...formData, category: val })}>
-              <SelectTrigger className="mt-1">
+              <SelectTrigger className="mt-1 bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600">
                 <SelectItem value="general">General Inquiry</SelectItem>
                 <SelectItem value="technical">Technical Issue</SelectItem>
                 <SelectItem value="billing">Billing Question</SelectItem>
@@ -186,8 +186,8 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
 
           {/* Subject */}
           <div>
-            <Label htmlFor="subject" className="text-sm font-semibold">
-              Subject <span className="text-red-500">*</span>
+            <Label htmlFor="subject" className="text-sm font-semibold text-gray-900 dark:text-white">
+              Subject <span className="text-red-600 dark:text-red-400">*</span>
             </Label>
             <Input
               id="subject"
@@ -196,14 +196,14 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
               onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
               placeholder="Brief description of your issue"
               required
-              className="mt-1"
+              className="mt-1 bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
             />
           </div>
 
           {/* Description */}
           <div>
-            <Label htmlFor="description" className="text-sm font-semibold">
-              Description <span className="text-red-500">*</span>
+            <Label htmlFor="description" className="text-sm font-semibold text-gray-900 dark:text-white">
+              Description <span className="text-red-600 dark:text-red-400">*</span>
             </Label>
             <Textarea
               id="description"
@@ -212,9 +212,9 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
               placeholder="Please provide detailed information about your issue..."
               required
               rows={5}
-              className="mt-1 resize-none"
+              className="mt-1 resize-none bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-700 dark:text-gray-300 mt-1 font-medium">
               Please be as detailed as possible to help us assist you better.
             </p>
           </div>
@@ -226,7 +226,7 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
                 type="button"
                 onClick={onBack}
                 variant="outline"
-                className="flex-1"
+                className="flex-1 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
                 disabled={submitting}
               >
                 Cancel
@@ -234,18 +234,18 @@ export default function TicketForm({ chatbotId, conversationId, initialMessages 
             )}
             <Button
               type="submit"
-              className="flex-1 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700"
+              className="flex-1 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-semibold shadow-lg"
               disabled={submitting}
             >
               {submitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Submitting...
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin text-white" />
+                  <span className="text-white">Submitting...</span>
                 </>
               ) : (
                 <>
-                  <Ticket className="w-4 h-4 mr-2" />
-                  Submit Ticket
+                  <Ticket className="w-4 h-4 mr-2 text-white" />
+                  <span className="text-white">Submit Ticket</span>
                 </>
               )}
             </Button>

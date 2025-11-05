@@ -1,0 +1,1267 @@
+{
+  "name": "AMRO Pilot - SEO Article Generator (Production Ready)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-article",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "amro-article-generator"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "keyword",
+              "name": "keyword",
+              "value": "={{ $json.body.keyword }}",
+              "type": "string"
+            },
+            {
+              "id": "userId",
+              "name": "userId",
+              "value": "={{ $json.body.userId }}",
+              "type": "string"
+            },
+            {
+              "id": "customInstructions",
+              "name": "customInstructions",
+              "value": "={{ $json.body.customInstructions || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "crawlId",
+              "name": "crawlId",
+              "value": "={{ $json.body.crawlId || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "extract-input",
+      "name": "Extract Input Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "projectId": "={{ $env.FIREBASE_PROJECT_ID }}",
+        "collection": "users",
+        "documentId": "={{ $json.userId }}"
+      },
+      "id": "check-credits",
+      "name": "Check User Credits",
+      "type": "n8n-nodes-base.googleCloudFirestore",
+      "typeVersion": 1,
+      "position": [
+        680,
+        300
+      ],
+      "credentials": {
+        "googleCloudFirestoreOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Firebase Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.credits }}",
+              "operation": "largerEqual",
+              "value2": 1
+            }
+          ]
+        }
+      },
+      "id": "has-credits",
+      "name": "Has Sufficient Credits?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"error\": \"Insufficient credits\", \"credits\": $json.credits, \"required\": 1 } }}",
+        "options": {
+          "responseCode": 402
+        }
+      },
+      "id": "insufficient-credits-response",
+      "name": "Insufficient Credits Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "projectId": "={{ $env.FIREBASE_PROJECT_ID }}",
+        "collection": "users",
+        "documentId": "={{ $('Extract Input Data').item.json.userId }}",
+        "updateFields": {
+          "fields": [
+            {
+              "name": "credits",
+              "value": "={{ $json.credits - 1 }}"
+            },
+            {
+              "name": "updated_at",
+              "value": "={{ $now() }}"
+            }
+          ]
+        }
+      },
+      "id": "deduct-credit",
+      "name": "Deduct 1 Credit",
+      "type": "n8n-nodes-base.googleCloudFirestore",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        180
+      ],
+      "credentials": {
+        "googleCloudFirestoreOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Firebase Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "message",
+        "resource": "text",
+        "modelId": "models/gemini-2.0-flash-exp",
+        "prompt": "=You are an expert SEO strategist analyzing the keyword: \"{{ $('Extract Input Data').item.json.keyword }}\"\n\nAnalyze this keyword and provide:\n1. Primary search intent (informational/commercial/transactional/navigational)\n2. Target audience profile\n3. Unique angle to differentiate from competitors\n4. 8-12 section headings for a comprehensive article (H2 level)\n\nReturn your response as a JSON object with this structure:\n{\n  \"searchIntent\": \"string\",\n  \"targetAudience\": \"string\",\n  \"uniqueAngle\": \"string\",\n  \"sections\": [\"Section 1 Title\", \"Section 2 Title\", ...]\n}\n\nOnly return valid JSON, no markdown formatting.",
+        "options": {
+          "temperature": 0.7,
+          "maxTokens": 2048
+        }
+      },
+      "id": "step1-strategy",
+      "name": "STEP 1: Content Strategy",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        180
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google AI API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const strategy = JSON.parse($input.item.json.message.text);\nreturn {\n  json: {\n    ...items[0].json,\n    strategy: strategy\n  }\n};"
+      },
+      "id": "parse-strategy",
+      "name": "Parse Strategy JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "message",
+        "resource": "text",
+        "modelId": "models/gemini-2.0-flash-exp",
+        "prompt": "=You are an expert SEO copywriter. Create compelling meta elements for this keyword: \"{{ $('Extract Input Data').item.json.keyword }}\"\n\nTarget audience: {{ $json.strategy.targetAudience }}\nUnique angle: {{ $json.strategy.uniqueAngle }}\n\nGenerate:\n1. SEO title (55-60 characters, emotionally stimulating, includes keyword naturally)\n2. Meta description (exactly 150-160 characters, actionable, includes keyword and benefit)\n\nReturn as JSON:\n{\n  \"title\": \"Your SEO Title Here\",\n  \"metaDescription\": \"Your meta description here\"\n}\n\nOnly return valid JSON, no markdown.",
+        "options": {
+          "temperature": 0.8,
+          "maxTokens": 512
+        }
+      },
+      "id": "step2-seo-elements",
+      "name": "STEP 2: SEO Title & Meta",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        180
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google AI API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const seoElements = JSON.parse($input.item.json.message.text);\nreturn {\n  json: {\n    ...items[0].json,\n    title: seoElements.title,\n    metaDescription: seoElements.metaDescription\n  }\n};"
+      },
+      "id": "parse-seo",
+      "name": "Parse SEO Elements",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "message",
+        "resource": "text",
+        "modelId": "models/gemini-2.0-flash-exp",
+        "prompt": "=Generate 4 detailed image prompts for professional business photography related to: \"{{ $('Extract Input Data').item.json.keyword }}\"\n\nContext: {{ $json.strategy.uniqueAngle }}\n\nCreate prompts for:\n1. Featured hero image (landscape, 1792x1024)\n2. Content image 1 (square, 1024x1024)\n3. Content image 2 (square, 1024x1024)\n4. Content image 3 (square, 1024x1024)\n\nEach prompt should:\n- Be highly detailed and specific\n- Include professional business aesthetic\n- Mention lighting, composition, style\n- Be under 900 characters\n\nReturn as JSON array:\n[\n  {\"type\": \"featured\", \"alt\": \"descriptive alt text\", \"prompt\": \"detailed prompt\"},\n  {\"type\": \"content\", \"alt\": \"descriptive alt text\", \"prompt\": \"detailed prompt\"},\n  {\"type\": \"content\", \"alt\": \"descriptive alt text\", \"prompt\": \"detailed prompt\"},\n  {\"type\": \"content\", \"alt\": \"descriptive alt text\", \"prompt\": \"detailed prompt\"}\n]\n\nOnly return valid JSON array.",
+        "options": {
+          "temperature": 0.9,
+          "maxTokens": 2048
+        }
+      },
+      "id": "generate-image-prompts",
+      "name": "STEP 3A: Generate Image Prompts",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        2220,
+        180
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google AI API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const imagePrompts = JSON.parse($input.item.json.message.text);\nreturn imagePrompts.map(img => ({\n  json: {\n    ...items[0].json,\n    imageType: img.type,\n    imageAlt: img.alt,\n    imagePrompt: img.prompt\n  }\n}));"
+      },
+      "id": "split-image-prompts",
+      "name": "Split Image Prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2440,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "generate",
+        "model": "dall-e-3",
+        "prompt": "={{ $json.imagePrompt }}",
+        "options": {
+          "size": "={{ $json.imageType === 'featured' ? '1792x1024' : '1024x1024' }}",
+          "quality": "hd",
+          "style": "natural"
+        }
+      },
+      "id": "generate-images-openai",
+      "name": "STEP 3B: Generate Images (OpenAI)",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1.3,
+      "position": [
+        2660,
+        180
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "OpenAI API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.error }}",
+              "operation": "isEmpty"
+            }
+          ]
+        }
+      },
+      "id": "image-success-check",
+      "name": "Image Generated Successfully?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "imageUrl",
+              "name": "imageUrl",
+              "value": "={{ $json.data[0].url }}",
+              "type": "string"
+            },
+            {
+              "id": "imageAlt",
+              "name": "imageAlt",
+              "value": "={{ $json.imageAlt }}",
+              "type": "string"
+            },
+            {
+              "id": "imageType",
+              "name": "imageType",
+              "value": "={{ $json.imageType }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "extract-image-url",
+      "name": "Extract Image URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        3100,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "imageUrl",
+              "name": "imageUrl",
+              "value": "https://placehold.co/1024x1024/e2e8f0/64748b?text=Image+Unavailable",
+              "type": "string"
+            },
+            {
+              "id": "imageAlt",
+              "name": "imageAlt",
+              "value": "={{ $json.imageAlt }}",
+              "type": "string"
+            },
+            {
+              "id": "imageType",
+              "name": "imageType",
+              "value": "={{ $json.imageType }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "fallback-placeholder",
+      "name": "Use Placeholder Image",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        3100,
+        280
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "merge-images",
+      "name": "Merge Image Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [
+        3320,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "images",
+        "options": {}
+      },
+      "id": "aggregate-images",
+      "name": "Aggregate All Images",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3540,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const allData = $input.item.json;\nconst images = allData.images || [];\n\nconst featuredImage = images.find(img => img.imageType === 'featured') || {};\nconst contentImages = images.filter(img => img.imageType === 'content');\n\nreturn {\n  json: {\n    keyword: allData.keyword,\n    userId: allData.userId,\n    crawlId: allData.crawlId,\n    strategy: allData.strategy,\n    title: allData.title,\n    metaDescription: allData.metaDescription,\n    featuredImage: {\n      url: featuredImage.imageUrl || '',\n      alt: featuredImage.imageAlt || ''\n    },\n    inlineImages: contentImages.map(img => ({\n      url: img.imageUrl || '',\n      alt: img.imageAlt || ''\n    }))\n  }\n};"
+      },
+      "id": "prepare-article-data",
+      "name": "Prepare Article Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3760,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "message",
+        "resource": "text",
+        "modelId": "models/gemini-2.0-flash-exp",
+        "prompt": "=You are a Fortune 500-level copywriter creating a comprehensive SEO article.\n\n**ARTICLE PARAMETERS:**\nKeyword: {{ $json.keyword }}\nTitle: {{ $json.title }}\nMeta Description: {{ $json.metaDescription }}\nTarget Audience: {{ $json.strategy.targetAudience }}\nUnique Angle: {{ $json.strategy.uniqueAngle }}\n\n**REQUIRED STRUCTURE:**\nSections to cover:\n{{ $json.strategy.sections.map((s, i) => `${i+1}. ${s}`).join('\\n') }}\n\n**CONTENT REQUIREMENTS:**\n- 3,000-4,000 words minimum\n- Professional business tone\n- Semantic HTML5 structure\n- Natural keyword integration (1-2% density)\n- Actionable insights and examples\n- Data-driven where possible\n\n**HTML STRUCTURE:**\n<article>\n  <header>\n    <img src=\"{{ $json.featuredImage.url }}\" alt=\"{{ $json.featuredImage.alt }}\" />\n    <h1>{{ $json.title }}</h1>\n  </header>\n  \n  <section>\n    <h2>Introduction</h2>\n    <p>Compelling 2-3 paragraph introduction...</p>\n  </section>\n  \n  <!-- Distribute these 3 images throughout the content -->\n  <!-- Image 1: {{ $json.inlineImages[0].url }} alt=\"{{ $json.inlineImages[0].alt }}\" -->\n  <!-- Image 2: {{ $json.inlineImages[1].url }} alt=\"{{ $json.inlineImages[1].alt }}\" -->\n  <!-- Image 3: {{ $json.inlineImages[2].url }} alt=\"{{ $json.inlineImages[2].alt }}\" -->\n  \n  <!-- Create sections for each heading provided -->\n  <section>\n    <h2>Section Title</h2>\n    <p>Detailed content with examples...</p>\n    <!-- Insert inline images naturally within sections -->\n  </section>\n  \n  <!-- Include 8-12 HIGH-AUTHORITY external links to: -->\n  <!-- - Wikipedia (definitions, background) -->\n  <!-- - .edu institutions (research, studies) -->\n  <!-- - .gov sources (statistics, data) -->\n  <!-- - Major publications (Forbes, HBR, McKinsey, Reuters, BBC, Bloomberg) -->\n  <!-- - Data sources (Statista, Pew Research, World Bank) -->\n  <!-- Format: <a href=\"https://example.com/relevant-page\" target=\"_blank\" rel=\"noopener\">Anchor Text</a> -->\n  \n  <!-- Include 4-6 internal link placeholders -->\n  <!-- Format: <a href=\"[INTERNAL_LINK_PLACEHOLDER]\" class=\"internal-link\">Related Topic</a> -->\n  \n  <section>\n    <h2>Conclusion</h2>\n    <p>Summary and call-to-action...</p>\n  </section>\n</article>\n\n**CRITICAL RULES:**\n1. Return ONLY valid HTML (no markdown syntax like *, #, |)\n2. Embed all 4 images using provided URLs\n3. Include 8-12 working external links to authoritative sources\n4. Include 4-6 internal link placeholders\n5. Use semantic HTML tags properly\n6. Minimum 3,000 words\n\nGenerate the complete HTML article now:",
+        "options": {
+          "temperature": 0.7,
+          "maxTokens": 8192
+        }
+      },
+      "id": "step4-generate-content",
+      "name": "STEP 4: Generate HTML Article",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        3980,
+        180
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google AI API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "htmlContent",
+              "name": "htmlContent",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "extract-html",
+      "name": "Extract HTML Content",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        4200,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "message",
+        "resource": "text",
+        "modelId": "models/gemini-2.0-flash-exp",
+        "prompt": "=Enhance this article with SEO elements for keyword: \"{{ $('Prepare Article Data').item.json.keyword }}\"\n\nAdd to the existing HTML:\n\n1. **FAQ Section** (6-8 questions):\n   - Common questions related to the topic\n   - Each answer: 2-3 paragraphs\n   - Use proper FAQ schema markup\n   \n2. **Expert Quote Section**:\n   - 1 relevant expert quote with citation\n   - Use <blockquote> with <cite>\n\n**APPEND TO EXISTING HTML:**\nTake the existing article HTML and append these sections before the closing </article> tag.\n\nExisting HTML:\n{{ $json.htmlContent }}\n\nReturn the COMPLETE HTML with FAQ and quote sections added.",
+        "options": {
+          "temperature": 0.7,
+          "maxTokens": 4096
+        }
+      },
+      "id": "step5-enhancements",
+      "name": "STEP 5: Add SEO Enhancements",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        4420,
+        180
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google AI API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "finalHtml",
+              "name": "finalHtml",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "extract-final-html",
+      "name": "Extract Enhanced HTML",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        4640,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = $input.item.json.finalHtml;\n\n// Extract all external links\nconst linkRegex = /<a\\s+(?:[^>]*?\\s+)?href=\"([^\"]+)\"[^>]*>([^<]+)<\\/a>/gi;\nconst links = [];\nlet match;\n\nwhile ((match = linkRegex.exec(html)) !== null) {\n  const url = match[1];\n  // Only external links (not placeholders)\n  if (url.startsWith('http') && !url.includes('[INTERNAL_LINK_PLACEHOLDER]')) {\n    links.push({\n      url: url,\n      anchorText: match[2]\n    });\n  }\n}\n\nreturn links.map(link => ({\n  json: {\n    ...items[0].json,\n    linkUrl: link.url,\n    linkAnchor: link.anchorText\n  }\n}));"
+      },
+      "id": "extract-links",
+      "name": "Extract External Links",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4860,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "HEAD",
+        "url": "={{ $json.linkUrl }}",
+        "options": {
+          "timeout": 5000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 3
+            }
+          }
+        }
+      },
+      "id": "validate-link",
+      "name": "STEP 6A: Validate Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5080,
+        180
+      ],
+      "continueOnFail": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "linkStatus",
+              "name": "linkStatus",
+              "value": "={{ $json.error ? 'broken' : 'valid' }}",
+              "type": "string"
+            },
+            {
+              "id": "statusCode",
+              "name": "statusCode",
+              "value": "={{ $json.statusCode || 0 }}",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "link-status",
+      "name": "Check Link Status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        5300,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "linkValidation",
+        "options": {}
+      },
+      "id": "aggregate-links",
+      "name": "Aggregate Link Results",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        5520,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const allData = $input.item.json;\nconst linkResults = allData.linkValidation || [];\n\nconst validLinks = linkResults.filter(l => l.linkStatus === 'valid');\nconst brokenLinks = linkResults.filter(l => l.linkStatus === 'broken');\n\nconst externalLinksCount = linkResults.length;\nconst brokenLinksCount = brokenLinks.length;\n\n// Count words in HTML\nconst html = allData.finalHtml;\nconst text = html.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ');\nconst wordCount = text.split(' ').filter(w => w.length > 0).length;\n\n// Count internal link placeholders\nconst internalLinksCount = (html.match(/\\[INTERNAL_LINK_PLACEHOLDER\\]/g) || []).length;\n\nreturn {\n  json: {\n    keyword: allData.keyword,\n    userId: allData.userId,\n    crawlId: allData.crawlId,\n    title: allData.title,\n    metaDescription: allData.metaDescription,\n    content: allData.finalHtml,\n    featuredImage: allData.featuredImage,\n    inlineImages: allData.inlineImages,\n    strategy: allData.strategy,\n    wordCount: wordCount,\n    externalLinksCount: externalLinksCount,\n    internalLinksCount: internalLinksCount,\n    validLinksCount: validLinks.length,\n    brokenLinksCount: brokenLinksCount,\n    brokenLinks: brokenLinks.map(l => l.linkUrl),\n    generationMethod: 'n8n_advanced_multi_step'\n  }\n};"
+      },
+      "id": "calculate-metrics",
+      "name": "Calculate Article Metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5740,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "message",
+        "resource": "text",
+        "modelId": "models/gemini-2.0-flash-exp",
+        "prompt": "=You are an SEO quality evaluator. Assess this article on a scale of 1-10.\n\n**ARTICLE DETAILS:**\nKeyword: {{ $json.keyword }}\nWord Count: {{ $json.wordCount }}\nExternal Links: {{ $json.externalLinksCount }}\nBroken Links: {{ $json.brokenLinksCount }}\nInternal Links: {{ $json.internalLinksCount }}\n\n**CONTENT PREVIEW (first 500 characters):**\n{{ $json.content.substring(0, 500) }}\n\n**EVALUATION CRITERIA:**\n1. Professional writing quality (grammar, flow, readability)\n2. Comprehensive topic coverage\n3. SEO optimization (keyword usage, structure, meta elements)\n4. Actionable insights and value\n5. Link quality (sufficient external/internal, no broken links)\n6. Content depth and expertise\n\n**SCORING:**\n- Start with base score 1-10\n- Deduct 2 points for each broken link\n- Deduct 1 point if less than 5 external links\n- Deduct 1 point if less than 4 internal links\n- Deduct 2 points if less than 2,500 words\n\n**RETURN FORMAT (JSON only):**\n{\n  \"score\": 7,\n  \"issues\": [\"List specific issues found\"],\n  \"strengths\": [\"List article strengths\"]\n}\n\nOnly return valid JSON.",
+        "options": {
+          "temperature": 0.3,
+          "maxTokens": 1024
+        }
+      },
+      "id": "step6b-quality",
+      "name": "STEP 6B: Quality Evaluation",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        5960,
+        180
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google AI API Key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const quality = JSON.parse($input.item.json.message.text);\nreturn {\n  json: {\n    ...items[0].json,\n    qualityScore: quality.score,\n    qualityIssues: quality.issues || [],\n    qualityStrengths: quality.strengths || []\n  }\n};"
+      },
+      "id": "parse-quality",
+      "name": "Parse Quality Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6180,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "projectId": "={{ $env.FIREBASE_PROJECT_ID }}",
+        "collection": "articles",
+        "documentId": "",
+        "fieldsUi": {
+          "field": [
+            {
+              "name": "userId",
+              "value": "={{ $json.userId }}"
+            },
+            {
+              "name": "keyword",
+              "value": "={{ $json.keyword }}"
+            },
+            {
+              "name": "crawlId",
+              "value": "={{ $json.crawlId }}"
+            },
+            {
+              "name": "title",
+              "value": "={{ $json.title }}"
+            },
+            {
+              "name": "metaDescription",
+              "value": "={{ $json.metaDescription }}"
+            },
+            {
+              "name": "content",
+              "value": "={{ $json.content }}"
+            },
+            {
+              "name": "featuredImage",
+              "value": "={{ JSON.stringify($json.featuredImage) }}"
+            },
+            {
+              "name": "inlineImages",
+              "value": "={{ JSON.stringify($json.inlineImages) }}"
+            },
+            {
+              "name": "strategy",
+              "value": "={{ JSON.stringify($json.strategy) }}"
+            },
+            {
+              "name": "wordCount",
+              "value": "={{ $json.wordCount }}"
+            },
+            {
+              "name": "externalLinksCount",
+              "value": "={{ $json.externalLinksCount }}"
+            },
+            {
+              "name": "internalLinksCount",
+              "value": "={{ $json.internalLinksCount }}"
+            },
+            {
+              "name": "validLinksCount",
+              "value": "={{ $json.validLinksCount }}"
+            },
+            {
+              "name": "brokenLinksCount",
+              "value": "={{ $json.brokenLinksCount }}"
+            },
+            {
+              "name": "brokenLinks",
+              "value": "={{ JSON.stringify($json.brokenLinks) }}"
+            },
+            {
+              "name": "qualityScore",
+              "value": "={{ $json.qualityScore }}"
+            },
+            {
+              "name": "qualityIssues",
+              "value": "={{ JSON.stringify($json.qualityIssues) }}"
+            },
+            {
+              "name": "qualityStrengths",
+              "value": "={{ JSON.stringify($json.qualityStrengths) }}"
+            },
+            {
+              "name": "generationMethod",
+              "value": "={{ $json.generationMethod }}"
+            },
+            {
+              "name": "status",
+              "value": "completed"
+            },
+            {
+              "name": "createdAt",
+              "value": "={{ $now() }}"
+            },
+            {
+              "name": "updatedAt",
+              "value": "={{ $now() }}"
+            }
+          ]
+        }
+      },
+      "id": "save-article",
+      "name": "Save Article to Firestore",
+      "type": "n8n-nodes-base.googleCloudFirestore",
+      "typeVersion": 1,
+      "position": [
+        6400,
+        180
+      ],
+      "credentials": {
+        "googleCloudFirestoreOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Firebase Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "articleId",
+              "name": "articleId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "extract-article-id",
+      "name": "Extract Article ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        6620,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "projectId": "={{ $env.FIREBASE_PROJECT_ID }}",
+        "collection": "creditUsage",
+        "documentId": "",
+        "fieldsUi": {
+          "field": [
+            {
+              "name": "userId",
+              "value": "={{ $('Extract Input Data').item.json.userId }}"
+            },
+            {
+              "name": "creditsUsed",
+              "value": "1"
+            },
+            {
+              "name": "operationType",
+              "value": "article_generation"
+            },
+            {
+              "name": "relatedId",
+              "value": "={{ $json.articleId }}"
+            },
+            {
+              "name": "createdAt",
+              "value": "={{ $now() }}"
+            }
+          ]
+        }
+      },
+      "id": "log-credit-usage",
+      "name": "Log Credit Usage",
+      "type": "n8n-nodes-base.googleCloudFirestore",
+      "typeVersion": 1,
+      "position": [
+        6840,
+        180
+      ],
+      "credentials": {
+        "googleCloudFirestoreOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Firebase Credentials"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"success\": true,\n  \"articleId\": $('Extract Article ID').item.json.articleId,\n  \"keyword\": $('Extract Input Data').item.json.keyword,\n  \"title\": $('Parse Quality Score').item.json.title,\n  \"wordCount\": $('Parse Quality Score').item.json.wordCount,\n  \"qualityScore\": $('Parse Quality Score').item.json.qualityScore,\n  \"externalLinksCount\": $('Parse Quality Score').item.json.externalLinksCount,\n  \"internalLinksCount\": $('Parse Quality Score').item.json.internalLinksCount,\n  \"brokenLinksCount\": $('Parse Quality Score').item.json.brokenLinksCount,\n  \"message\": \"Article generated successfully!\"\n} }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "success-response",
+      "name": "Return Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        7060,
+        180
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Input Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Input Data": {
+      "main": [
+        [
+          {
+            "node": "Check User Credits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check User Credits": {
+      "main": [
+        [
+          {
+            "node": "Has Sufficient Credits?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Sufficient Credits?": {
+      "main": [
+        [
+          {
+            "node": "Deduct 1 Credit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insufficient Credits Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduct 1 Credit": {
+      "main": [
+        [
+          {
+            "node": "STEP 1: Content Strategy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STEP 1: Content Strategy": {
+      "main": [
+        [
+          {
+            "node": "Parse Strategy JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Strategy JSON": {
+      "main": [
+        [
+          {
+            "node": "STEP 2: SEO Title & Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STEP 2: SEO Title & Meta": {
+      "main": [
+        [
+          {
+            "node": "Parse SEO Elements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse SEO Elements": {
+      "main": [
+        [
+          {
+            "node": "STEP 3A: Generate Image Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STEP 3A: Generate Image Prompts": {
+      "main": [
+        [
+          {
+            "node": "Split Image Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Image Prompts": {
+      "main": [
+        [
+          {
+            "node": "STEP 3B: Generate Images (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STEP 3B: Generate Images (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Image Generated Successfully?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Generated Successfully?": {
+      "main": [
+        [
+          {
+            "node": "Extract Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Use Placeholder Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Image URL": {
+      "main": [
+        [
+          {
+            "node": "Merge Image Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Placeholder Image": {
+      "main": [
+        [
+          {
+            "node": "Merge Image Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Image Results": {
+      "main": [
+        [
+          {
+            "node": "Aggregate All Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate All Images": {
+      "main": [
+        [
+          {
+            "node": "Prepare Article Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Article Data": {
+      "main": [
+        [
+          {
+            "node": "STEP 4: Generate HTML Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STEP 4: Generate HTML Article": {
+      "main": [
+        [
+          {
+            "node": "Extract HTML Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract HTML Content": {
+      "main": [
+        [
+          {
+            "node": "STEP 5: Add SEO Enhancements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STEP 5: Add SEO Enhancements": {
+      "main": [
+        [
+          {
+            "node": "Extract Enhanced HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Enhanced HTML": {
+      "main": [
+        [
+          {
+            "node": "Extract External Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract External Links": {
+      "main": [
+        [
+          {
+            "node": "STEP 6A: Validate Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STEP 6A: Validate Link": {
+      "main": [
+        [
+          {
+            "node": "Check Link Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Link Status": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Link Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Link Results": {
+      "main": [
+        [
+          {
+            "node": "Calculate Article Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Article Metrics": {
+      "main": [
+        [
+          {
+            "node": "STEP 6B: Quality Evaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "STEP 6B: Quality Evaluation": {
+      "main": [
+        [
+          {
+            "node": "Parse Quality Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Quality Score": {
+      "main": [
+        [
+          {
+            "node": "Save Article to Firestore",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Article to Firestore": {
+      "main": [
+        [
+          {
+            "node": "Extract Article ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Article ID": {
+      "main": [
+        [
+          {
+            "node": "Log Credit Usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Credit Usage": {
+      "main": [
+        [
+          {
+            "node": "Return Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2025-10-26T00:00:00.000Z",
+  "versionId": "1"
+}

@@ -5,13 +5,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ArticleViewer } from "./ArticleViewer";
 import { toast } from "sonner";
-import { 
-  FileText, 
-  Download, 
-  Eye, 
-  Clock, 
+import {
+  FileText,
+  Download,
+  Eye,
+  Clock,
   Type,
   Image,
   Link,
@@ -122,58 +122,116 @@ export function ArticleList({ userId }: ArticleListProps) {
     }
   };
 
-  const handleDownloadPDF = async (article: FirebaseArticle) => {
-    setDownloadingId(article.id);
-
+  const handleDownloadPDF = async (article: any) => {
     try {
-      console.log(`📄 Generating PDF for article: ${article.title}`);
+      // Direct download from pdfUrl (already generated and stored!)
+      if (article.pdfUrl) {
+        console.log(`📄 Downloading PDF for: ${article.title}`);
 
-      // Use Firebase function to generate PDF with time-limited download link
-      const response = await firebaseAPIClient.generateArticlePDF(article.id);
+        const link = document.createElement("a");
+        link.href = article.pdfUrl;
+        link.target = "_blank";
+        link.download = `${article.title.replace(/[^a-z0-9]/gi, "_")}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
 
-      if (response.success) {
-        // Handle server-side response with download URL
-        if (response.downloadUrl && response.downloadUrl !== 'client-side-fallback' && response.downloadUrl !== 'client-side-download') {
-          // Server-side generated PDF with time-limited download link
-          const link = document.createElement("a");
-          link.href = response.downloadUrl;
-          link.target = "_blank";
-          link.download = response.filename || `${article.title.replace(/[^a-z0-9]/gi, "_")}.pdf`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
+        // Check if expired
+        if (article.expiresAt) {
+          const expiryDate = new Date(article.expiresAt);
+          const now = new Date();
+          const timeLeft = expiryDate.getTime() - now.getTime();
+          const hoursLeft = Math.floor(timeLeft / (1000 * 60 * 60));
+          const minutesLeft = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
 
-          const expiryMessage = response.expiresAt
-            ? `Download will start automatically. The PDF link is valid until ${new Date(response.expiresAt).toLocaleTimeString()}`
-            : 'Download will start automatically.';
-
-          toast.success(`📄 PDF generated successfully with complete article content and AI images!`, {
-            description: expiryMessage
-          });
-
-          console.log(`✅ Server-side PDF generated: ${response.filename || 'PDF'} (expires: ${response.expiresAt || 'N/A'})`);
+          if (timeLeft > 0) {
+            toast.success(`📄 PDF download started!`, {
+              description: `Link expires in ${hoursLeft}h ${minutesLeft}m`
+            });
+          } else {
+            toast.warning('PDF link may have expired. Please regenerate if download fails.');
+          }
         } else {
-          // Client-side generated PDF (fallback)
-          const fallbackMessage = response.fallbackUsed
-            ? 'PDF generated using client-side fallback due to server issues.'
-            : 'PDF generated and downloaded directly to your device.';
-
-          toast.success(`📄 PDF downloaded successfully!`, {
-            description: fallbackMessage
-          });
-
-          console.log(`✅ Client-side PDF generated as ${response.fallbackUsed ? 'fallback' : 'primary method'}`);
+          toast.success('📄 PDF download started!');
         }
       } else {
-        throw new Error(response.message || 'PDF generation failed');
+        toast.error('PDF not available. Please try viewing the article instead.');
       }
     } catch (error: any) {
-      console.error("Error generating PDF:", error);
-      toast.error("Failed to generate PDF", {
-        description: error.message || "Please try again or contact support if the issue persists"
-      });
-    } finally {
-      setDownloadingId(null);
+      console.error("Error downloading PDF:", error);
+      toast.error("Failed to download PDF");
+    }
+  };
+
+  const handleDownloadMarkdown = async (article: any) => {
+    try {
+      console.log('📝 Converting HTML to Markdown with images...');
+
+      const htmlContent = article.htmlContent || article.content || '';
+
+      // Convert HTML to Markdown
+      let markdown = htmlContent;
+
+      // Convert headings
+      markdown = markdown.replace(/<h1[^>]*>(.*?)<\/h1>/gi, '# $1\n\n');
+      markdown = markdown.replace(/<h2[^>]*>(.*?)<\/h2>/gi, '## $1\n\n');
+      markdown = markdown.replace(/<h3[^>]*>(.*?)<\/h3>/gi, '### $1\n\n');
+      markdown = markdown.replace(/<h4[^>]*>(.*?)<\/h4>/gi, '#### $1\n\n');
+
+      // Convert paragraphs
+      markdown = markdown.replace(/<p[^>]*>(.*?)<\/p>/gi, '$1\n\n');
+
+      // Convert links
+      markdown = markdown.replace(/<a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gi, '[$2]($1)');
+
+      // Convert images - preserve Firebase Storage URLs!
+      markdown = markdown.replace(/<img[^>]*src="([^"]*)"[^>]*alt="([^"]*)"[^>]*>/gi, '![$2]($1)\n\n');
+
+      // Convert lists
+      markdown = markdown.replace(/<ul[^>]*>/gi, '');
+      markdown = markdown.replace(/<\/ul>/gi, '\n');
+      markdown = markdown.replace(/<ol[^>]*>/gi, '');
+      markdown = markdown.replace(/<\/ol>/gi, '\n');
+      markdown = markdown.replace(/<li[^>]*>(.*?)<\/li>/gi, '- $1\n');
+
+      // Convert bold and italic
+      markdown = markdown.replace(/<strong[^>]*>(.*?)<\/strong>/gi, '**$1**');
+      markdown = markdown.replace(/<b[^>]*>(.*?)<\/b>/gi, '**$1**');
+      markdown = markdown.replace(/<em[^>]*>(.*?)<\/em>/gi, '*$1*');
+      markdown = markdown.replace(/<i[^>]*>(.*?)<\/i>/gi, '*$1*');
+
+      // Remove remaining HTML tags
+      markdown = markdown.replace(/<[^>]+>/g, '');
+
+      // Clean up multiple newlines
+      markdown = markdown.replace(/\n{3,}/g, '\n\n');
+
+      // Add sources section
+      if (article.sources && article.sources.length > 0) {
+        markdown += '\n\n## Sources\n\n';
+        article.sources.forEach((source: any) => {
+          markdown += `- [${source.title || source.uri}](${source.uri})\n`;
+        });
+      }
+
+      // Add metadata header
+      markdown = `# ${article.title}\n\n**Generated**: ${new Date().toLocaleString()}\n**Word Count**: ${article.wordCount || 'N/A'}\n**Images**: ${article.imageCount || 'N/A'}\n\n---\n\n${markdown}`;
+
+      // Create blob and download
+      const blob = new Blob([markdown], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${article.title.replace(/[^a-z0-9]/gi, '_')}.md`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success('📝 Markdown file downloaded with image links!');
+    } catch (error) {
+      console.error('Markdown download failed:', error);
+      toast.error('Failed to download Markdown');
     }
   };
 
@@ -262,7 +320,7 @@ export function ArticleList({ userId }: ArticleListProps) {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <Button
                           size="sm"
                           variant="outline"
@@ -273,25 +331,23 @@ export function ArticleList({ userId }: ArticleListProps) {
                           className="border-primary/50 hover:border-primary"
                         >
                           <Eye className="mr-1 h-3 w-3" />
-                          View
+                          View Full Article
                         </Button>
                         <Button
                           size="sm"
                           onClick={() => handleDownloadPDF(article)}
-                          disabled={downloadingId === article.id}
                           className="bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90"
                         >
-                          {downloadingId === article.id ? (
-                            <>
-                              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                              Downloading...
-                            </>
-                          ) : (
-                            <>
-                              <Download className="mr-1 h-3 w-3" />
-                              Download PDF
-                            </>
-                          )}
+                          <Download className="mr-1 h-3 w-3" />
+                          PDF
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDownloadMarkdown(article)}
+                        >
+                          <FileText className="mr-1 h-3 w-3" />
+                          MD
                         </Button>
                       </div>
 
@@ -315,76 +371,14 @@ export function ArticleList({ userId }: ArticleListProps) {
         </CardContent>
       </Card>
 
-      <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {selectedArticle?.title}
-              <Badge className="bg-gradient-to-r from-primary to-accent text-white">
-                Premium AI
-              </Badge>
-            </DialogTitle>
-            <DialogDescription>
-              AI-generated article using advanced language models
-            </DialogDescription>
-          </DialogHeader>
-          {selectedArticle && (
-            <div className="space-y-4 mt-4">
-              <div className="bg-gradient-to-r from-primary/5 to-accent/5 p-4 rounded-lg border border-primary/20">
-                <p className="font-medium text-sm mb-2 text-primary">Article Details:</p>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div><strong>Target Keyword:</strong> {selectedArticle.keyword}</div>
-                  <div><strong>Word Count:</strong> {(selectedArticle.wordCount || 0).toLocaleString()}</div>
-                  <div><strong>Status:</strong> {selectedArticle.status}</div>
-                  <div><strong>Generated:</strong> {selectedArticle.createdAt && !isNaN(new Date(selectedArticle.createdAt).getTime())
-                    ? format(new Date(selectedArticle.createdAt), "PPp")
-                    : "Invalid date"
-                  }</div>
-                </div>
-              </div>
-
-              <div className="prose prose-sm max-w-none bg-muted/30 p-4 rounded-lg">
-                <h3 className="text-lg font-semibold mb-3 text-primary">🚀 Premium AI Article Content</h3>
-                <div className="max-h-96 overflow-y-auto">
-                  <div className="text-muted-foreground whitespace-pre-wrap">
-                    {selectedArticle.content.substring(0, 2000)}
-                    {selectedArticle.content.length > 2000 && '...'}
-                  </div>
-                </div>
-
-                {selectedArticle.content.length > 2000 && (
-                  <Alert className="mt-4 border-primary/20 bg-gradient-to-r from-primary/5 to-accent/5">
-                    <AlertCircle className="h-4 w-4 text-primary" />
-                    <AlertDescription className="text-primary">
-                      <strong>Full content available:</strong> Download the complete article as a professional PDF to see all {(selectedArticle.wordCount || 0).toLocaleString()} words generated by Premium AI.
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </div>
-
-              <div className="flex justify-center">
-                <Button
-                  onClick={() => handleDownloadPDF(selectedArticle)}
-                  disabled={downloadingId === selectedArticle.id}
-                  className="bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90"
-                >
-                  {downloadingId === selectedArticle.id ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Downloading...
-                    </>
-                  ) : (
-                    <>
-                      <Download className="mr-2 h-4 w-4" />
-                      Download PDF
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* New ArticleViewer with full content, images, copy & download */}
+      {selectedArticle && (
+        <ArticleViewer
+          article={selectedArticle}
+          open={viewDialogOpen}
+          onClose={() => setViewDialogOpen(false)}
+        />
+      )}
     </>
   );
 }
